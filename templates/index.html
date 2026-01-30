@@ -377,28 +377,58 @@
     // ==========================================
 
     window.handleCatClick = function(el, id, name) {
-        // UI 切换逻辑
-        document.querySelectorAll('.tree-node').forEach(e => e.classList.remove('active'));
-        el.classList.add('active');
-        
-        // 展开折叠逻辑
-        const childContainer = el.nextElementSibling;
-        if(childContainer) {
-            childContainer.style.display = childContainer.style.display === 'none' ? 'block' : 'none';
-            const icon = el.querySelector('.toggle-icon');
-            if(icon.textContent !== '•') icon.textContent = childContainer.style.display === 'none' ? '▶' : '▼';
+        // 强制把 id 转为数字，防止字符串和数字对比失败 (例如 "5" === 5 为 false)
+        const currentId = Number(id);
+
+        // 检查逻辑：如果当前已经选中了，且点击的又是同一个 ID
+        if (selectedCat && Number(selectedCat.id) === currentId) {
+            // 【执行取消操作】
+            selectedCat = null; 
+            el.classList.remove('active');
+            console.log("学科已取消选中"); 
+        } else {
+            // 【执行选中操作】
+            // 1. 先清除掉网页上所有学科的高亮
+            document.querySelectorAll('.tree-node').forEach(node => {
+                node.classList.remove('active');
+            });
+            // 2. 给当前点击的加上高亮
+            el.classList.add('active');
+            // 3. 更新全局变量
+            selectedCat = { id: currentId, name: name };
+            console.log("学科已选中:", name);
         }
 
-        selectedCat = { id, name };
-        fetchAndRenderQuestions(); // 触发查询
+        // --- 树形结构的折叠/展开逻辑 (不影响查询，仅影响视觉) ---
+        const childContainer = el.nextElementSibling;
+        if (childContainer && childContainer.classList.contains('children')) {
+            const isHidden = childContainer.style.display === 'none';
+            childContainer.style.display = isHidden ? 'block' : 'none';
+            const icon = el.querySelector('.toggle-icon');
+            if (icon && icon.textContent !== '•') {
+                icon.textContent = isHidden ? '▼' : '▶';
+            }
+        }
+        
+        // 最后：一定要调用查询函数刷新列表
+        fetchAndRenderQuestions();
     }
 
     window.handleTagClick = function(el, id, name) {
-        document.querySelectorAll('.tag-item').forEach(e => e.classList.remove('selected'));
-        el.classList.add('selected');
+        // 检查是否是重复点击已选中的项
+        if (selectedTag && selectedTag.id === id) {
+            // 如果是，则取消选中
+            selectedTag = null;
+            el.classList.remove('selected');
+        } else {
+            // 如果不是，则正常选中
+            document.querySelectorAll('.tag-item').forEach(e => e.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedTag = { id, name };
+        }
         
-        selectedTag = { id, name };
-        fetchAndRenderQuestions(); // 触发查询
+        // 触发查询
+        fetchAndRenderQuestions();
     }
 
 
@@ -410,35 +440,41 @@ async function fetchAndRenderQuestions() {
     const container = document.getElementById('questionsContainer');
     const titleSpan = document.getElementById('resultTitle');
 
-    // 如果两个都没选，显示初始提示
-    if (!selectedCat && !selectedTag) {
-        placeholder.style.display = 'block';
-        container.style.display = 'none';
-        titleSpan.textContent = "题目查询结果";
-        return;
+    // ==========================================
+    // 【微调核心 1】：处理“全不选”的状态
+    // 如果你把学科和标签都取消选中了，我们要回到初始状态
+    // ==========================================
+    if (selectedCat === null && selectedTag === null) {
+        placeholder.style.display = 'block'; // 显示那个带虚线的初始提示
+        container.style.display = 'none';   // 隐藏题目列表
+        titleSpan.textContent = "题目查询结果"; // 重置标题
+        return; // 直接结束函数，不发请求
     }
 
-    // 更新 UI 状态
+    // ==========================================
+    // 只要有一个被选中，就会往下走，开始执行查询
+    // ==========================================
     placeholder.style.display = 'none';
     container.style.display = 'block';
     container.innerHTML = '<div class="loading">正在检索题库数据...</div>';
 
-    // 动态拼接标题显示文字
+    // 【微调核心 2】：动态标题
+    // 需要判断 null，否则取消选中时会显示 "undefined" 或报错
     const catName = selectedCat ? selectedCat.name : "全部分类";
     const tagName = selectedTag ? selectedTag.name : "全部标签";
     titleSpan.innerHTML = `<span style="color:var(--primary-color)">${catName}</span> × ${tagName}`;
 
     try {
-        // 构建请求 URL (如果没选则传 'null')
+        // 【微调核心 3】：构建 URL 参数
+        // 如果 selectedCat 是 null，我们就传字符串 'null' 给后端，后端代码已经写好了处理逻辑
         const cId = selectedCat ? selectedCat.id : 'null';
         const tId = selectedTag ? selectedTag.id : 'null';
+        
         const response = await fetch(`/api/questions?category_id=${cId}&tag_id=${tId}`);
         const result = await response.json();
 
         if (result.status === 'success') {
             const questions = result.data;
-            
-            // 更新标题统计数量
             titleSpan.innerHTML += ` <span class="count-badge">共 ${questions.length} 题</span>`;
 
             if (questions.length === 0) {
@@ -451,11 +487,7 @@ async function fetchAndRenderQuestions() {
                         <div class="real-question-card">
                             <div class="q-id">ID: ${q.id}</div>
                             <div class="q-content">${q.content}</div>
-                            
-                            <button class="btn-show-answer" onclick="toggleAnswer(${q.id})">
-                                查看答案与解析
-                            </button>
-                            
+                            <button class="btn-show-answer" onclick="toggleAnswer(${q.id})">查看答案与解析</button>
                             <div id="answer-${q.id}" class="q-answer-box" style="display:none; margin-top:12px; padding:12px; background:#f0fdf4; border-left:4px solid #10b981;">
                                 <b style="color:#065f46; font-size:0.85rem;">【参考答案】</b>
                                 <div style="color:#064e3b; margin-top:5px; line-height:1.6;">${answerHtml}</div>
@@ -467,7 +499,8 @@ async function fetchAndRenderQuestions() {
             }
         }
     } catch (error) {
-        container.innerHTML = '<div class="empty-state">❌ 网络请求失败，请检查后端服务。</div>';
+        console.error(error);
+        container.innerHTML = '<div class="empty-state">❌ 网络请求失败</div>';
     }
 }
 
