@@ -553,24 +553,24 @@ async function fetchAndRenderQuestions() {
                     // 4. 组装卡片
                     html += `
                         <div class="real-question-card" style="position: relative;">
-                            <div class="q-id-float">ID: ${q.id}</div>
+                            <!-- 【删除】 <div class="q-id-float">ID: ${q.id}</div> -->
                             
                             <div class="q-badges">
                                 <span class="badge-cat">${q.cat_name || '未分类'}</span>
                                 ${tagsHtml}
                             </div>
 
-                            <div class="q-content" style="font-size: 1.05rem; line-height: 1.6; margin-bottom: 10px;">
-                                ${q.content}
-                            </div>
+                            <!-- 关键修改点：让变量紧贴标签，并使用 .trim() 去掉数据库带出的前后多余换行 -->
+                            <div class="q-content" style="font-size: 1.05rem; line-height: 1.6; margin-bottom: 10px;">${q.content.trim()}</div>
 
                             ${imageHtml}
 
                             <button class="btn-show-answer" onclick="toggleAnswer(${q.id})">查看答案与解析</button>
                             
+                            <!-- 同样建议：解析内容也紧贴标签，防止解析也出现缩进问题 -->
                             <div id="answer-${q.id}" class="q-answer-box" style="display:none; margin-top:12px; padding:12px; background:#f0fdf4; border-left:4px solid #10b981;">
                                 <b style="color:#065f46; font-size:0.85rem;">【参考答案】</b>
-                                <div style="color:#064e3b; margin-top:5px; line-height:1.6;">${answerHtml}</div>
+                                <div class="answer-text" style="color:#064e3b; margin-top:5px; line-height:1.6; white-space: pre-wrap;">${answerHtml.trim()}</div>
                             </div>
                         </div>
                     `;
