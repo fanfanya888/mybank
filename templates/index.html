@@ -1,0 +1,522 @@
+    <!DOCTYPE html>
+    <html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>新版题库系统 - 学科与多维标签融合</title>
+        <style>
+            :root {
+                --primary-color: #2563eb;
+                --strategy-color: #dc2626;
+                --bg-color: #f3f4f6;
+                --card-bg: #ffffff;
+                --text-main: #1f2937;
+                --border-color: #e5e7eb;
+            }
+
+            body {
+                font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                background-color: var(--bg-color);
+                margin: 0;
+                padding: 20px;
+                color: var(--text-main);
+                height: 100vh;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+            }
+
+            header {
+                background: var(--card-bg);
+                padding: 15px 30px;
+                border-radius: 12px;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+                margin-bottom: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .container {
+                display: grid;
+                grid-template-columns: 350px 1fr 320px; /* 右侧稍微宽一点 */
+                gap: 20px;
+                flex: 1;
+                overflow: hidden;
+            }
+
+            .panel {
+                background: var(--card-bg);
+                border-radius: 12px;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            .panel-header {
+                padding: 15px;
+                border-bottom: 1px solid var(--border-color);
+                font-weight: bold;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                background: #fafafa;
+            }
+
+            .panel-body {
+                padding: 15px;
+                overflow-y: auto;
+                flex: 1;
+            }
+
+            /* --- 左侧分类树样式 --- */
+            .tree ul { list-style-type: none; padding-left: 15px; margin: 0; }
+            .tree > ul { padding-left: 0; }
+            .tree li { margin: 4px 0; }
+            
+            .tree-node {
+                display: flex;
+                align-items: center;
+                padding: 6px 10px;
+                border-radius: 6px;
+                cursor: pointer;
+                transition: background 0.2s;
+                font-size: 0.9rem;
+                color: #374151;
+            }
+            .tree-node:hover { background-color: #eff6ff; }
+            .tree-node.active { background-color: #dbeafe; color: var(--primary-color); font-weight: 700; }
+            
+            .toggle-icon { width: 20px; color: #9ca3af; font-size: 0.7rem; text-align: center;}
+
+            /* --- 中间演示区样式 --- */
+            .demo-area {
+                display: flex; 
+                flex-direction: column; 
+                align-items: center; 
+                justify-content: center;
+                text-align: center;
+            }
+            .question-card {
+                border: 2px dashed var(--border-color);
+                padding: 30px;
+                border-radius: 16px;
+                width: 85%;
+                background: #fafafa;
+                position: relative;
+                text-align: left;
+            }
+            .badge-tag {
+                background: #10b981; color: white; padding: 4px 10px; 
+                border-radius: 4px; font-size: 0.75rem; margin-right: 5px;
+            }
+            .badge-cat {
+                background: #2563eb; color: white; padding: 4px 10px; 
+                border-radius: 4px; font-size: 0.75rem;
+            }
+
+            /* --- 右侧标签分组样式 (重点修改) --- */
+            .tag-group { margin-bottom: 20px; }
+            .tag-group-title {
+                font-size: 0.85rem;
+                color: #6b7280;
+                font-weight: bold;
+                margin-bottom: 8px;
+                display: flex;
+                align-items: center;
+            }
+            .tag-group-title::before {
+                content: ''; display: inline-block; width: 4px; height: 12px;
+                background: #cbd5e1; margin-right: 8px; border-radius: 2px;
+            }
+            
+            /* 专门给"国家战略"组的样式 */
+            .tag-group.strategy .tag-group-title { color: var(--strategy-color); }
+            .tag-group.strategy .tag-group-title::before { background: var(--strategy-color); }
+
+            .tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+            
+            .tag-item {
+                background: #f3f4f6;
+                padding: 5px 10px;
+                border-radius: 6px;
+                font-size: 0.8rem;
+                cursor: pointer;
+                border: 1px solid transparent;
+                transition: all 0.2s;
+            }
+            .tag-item:hover { background: #e5e7eb; transform: translateY(-1px); }
+            .tag-item.selected {
+                background: #3b82f6; color: white;
+                box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+            }
+
+            /* 战略标签特殊样式 */
+            .tag-group.strategy .tag-item {
+                background: #fef2f2; color: #991b1b; border-color: #fecaca;
+            }
+            .tag-group.strategy .tag-item.selected {
+                background: #dc2626; color: white; border-color: #dc2626;
+                box-shadow: 0 2px 4px rgba(220, 38, 38, 0.3);
+            }
+
+            /* 新增：查询出的题目卡片样式 */
+            .real-question-card {
+                background: #fff;
+                border: 1px solid var(--border-color);
+                border-radius: 8px;
+                padding: 15px;
+                margin-bottom: 12px;
+                text-align: left;
+                transition: all 0.2s;
+            }
+            .real-question-card:hover {
+                border-color: var(--primary-color);
+                box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            }
+            .q-id { font-size: 0.7rem; color: #9ca3af; margin-bottom: 5px; }
+            .q-content { font-size: 0.95rem; color: var(--text-main); line-height: 1.5; }
+            
+            .loading { text-align: center; color: #6b7280; padding: 20px; }
+            .empty-state { text-align: center; color: #9ca3af; padding: 40px; }
+
+            /* 答案解析区的样式 */
+            .q-answer-box {
+                margin-top: 12px;
+                padding: 12px;
+                background-color: #f0fdf4; /* 浅绿色背景 */
+                border-left: 4px solid #10b981;
+                border-radius: 4px;
+                display: none; /* 默认隐藏 */
+            }
+
+            .answer-label {
+                font-weight: bold;
+                color: #065f46;
+                margin-bottom: 5px;
+                display: block;
+                font-size: 0.85rem;
+            }
+
+            .answer-text {
+                color: #064e3b;
+                font-size: 0.95rem;
+                line-height: 1.6;
+            }
+
+            /* 显示答案按钮 */
+            .btn-show-answer {
+                margin-top: 10px;
+                background: white;
+                border: 1px solid var(--primary-color);
+                color: var(--primary-color);
+                padding: 5px 12px;
+                border-radius: 4px;
+                font-size: 0.8rem;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+
+            .btn-show-answer:hover {
+                background: var(--primary-color);
+                color: white;
+            }
+
+            /* 数量角标样式 */
+            .count-badge {
+                background: #e5e7eb;
+                color: #4b5563;
+                padding: 2px 8px;
+                border-radius: 10px;
+                font-size: 0.75rem;
+                margin-left: 8px;
+            }
+
+
+
+        </style>
+    </head>
+    <body>
+
+    <header>
+        <div>
+            <h1 style="margin:0; font-size: 1.4rem;">📚 新版题库体系演示</h1>
+            <div style="font-size: 0.85rem; color: #6b7280; margin-top: 5px;">
+                基于 SQL Dump 2026/01/28 版本 - 学科与维度分离架构
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- 1. 左侧：学科分类树 -->
+        <div class="panel tree">
+            <div class="panel-header">
+                <span>📖</span> 学科知识体系 (Category)
+            </div>
+            <div class="panel-body" id="categoryRoot">
+                <!-- JS 渲染 -->
+            </div>
+        </div>
+
+<!-- 2. 中间：题目展示区 -->
+        <div class="panel">
+            <div class="panel-header">
+                <span>🔍</span> 
+                <!-- 新增 ID: resultTitle -->
+                <span id="resultTitle">题目查询结果</span>
+            </div>
+            <div class="panel-body demo-area" style="align-items: flex-start; display: block;">
+                
+                <!-- 初始提示 -->
+                <div id="placeholder" style="width:100%; text-align:center; margin-top: 50px; color: #9ca3af;">
+                    <p>请分别选择左侧的<b>[学科]</b>和右侧的<b>[标签]</b><br>系统将自动查询数据库</p>
+                </div>
+
+                <!-- 【关键】新增 ID: questionsContainer，用于装载数据库查出来的题目 -->
+                <div id="questionsContainer" style="display: none; width: 100%;">
+                    <!-- JS 渲染内容会出现在这里 -->
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 3. 右侧：多维标签分组 -->
+        <div class="panel">
+            <div class="panel-header">
+                <span>🏷️</span> 多维标签系统 (Tags)
+            </div>
+            <div class="panel-body" id="tagRoot">
+                <!-- JS 渲染 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 接收 Flask 传来的数据
+        const dbCategories = {{ categories_json | safe }};
+        const dbTags = {{ tags_json | safe }};
+
+        // 状态
+        let selectedCat = null;
+        let selectedTag = null;
+
+        // 通用：构建树形结构函数
+        function buildTree(items, parentId = 0) {
+            return items
+                .filter(item => item.parent_id === parentId)
+                // 根据数据库的 sort_order 排序
+                .sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99))
+                .map(item => ({
+                    ...item,
+                    children: buildTree(items, item.id)
+                }));
+        }
+
+        // ==========================================
+        // 1. 渲染左侧：递归树 (和之前一样)
+        // ==========================================
+        function renderCategoryTree(nodes) {
+            if (!nodes || nodes.length === 0) return '';
+            let html = '<ul>';
+            nodes.forEach(node => {
+                const hasChildren = node.children && node.children.length > 0;
+                const icon = hasChildren ? '▶' : '•';
+                html += `
+                    <li>
+                        <div class="tree-node" onclick="handleCatClick(this, ${node.id}, '${node.name}')">
+                            <span class="toggle-icon">${icon}</span>
+                            ${node.name}
+                        </div>
+                        <div class="children" style="display:none">
+                            ${renderCategoryTree(node.children)}
+                        </div>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+            return html;
+        }
+
+        // ==========================================
+        // 2. 渲染右侧：分组列表 (新逻辑)
+        // ==========================================
+        function renderTagGroups(treeData) {
+            let html = '';
+            treeData.forEach(group => {
+                // 判断是否是"国家战略"组 (ID=1)
+                const isStrategy = group.id === 1;
+                const extraClass = isStrategy ? 'strategy' : '';
+                
+                html += `
+                    <div class="tag-group ${extraClass}">
+                        <div class="tag-group-title">${group.name}</div>
+                        <div class="tag-list">
+                `;
+                
+                // 渲染该组下的子标签
+                if (group.children && group.children.length > 0) {
+                    group.children.forEach(tag => {
+                        html += `
+                            <div class="tag-item" onclick="handleTagClick(this, ${tag.id}, '${tag.name}')">
+                                ${tag.name}
+                            </div>
+                        `;
+                    });
+                } else {
+                    html += '<span style="color:#ccc; font-size:0.8rem;">无子标签</span>';
+                }
+                
+                html += `</div></div>`;
+            });
+            return html;
+        }
+
+    // ==========================================
+    // 核心修改：点击处理与 AJAX 查询
+    // ==========================================
+
+    window.handleCatClick = function(el, id, name) {
+        // UI 切换逻辑
+        document.querySelectorAll('.tree-node').forEach(e => e.classList.remove('active'));
+        el.classList.add('active');
+        
+        // 展开折叠逻辑
+        const childContainer = el.nextElementSibling;
+        if(childContainer) {
+            childContainer.style.display = childContainer.style.display === 'none' ? 'block' : 'none';
+            const icon = el.querySelector('.toggle-icon');
+            if(icon.textContent !== '•') icon.textContent = childContainer.style.display === 'none' ? '▶' : '▼';
+        }
+
+        selectedCat = { id, name };
+        fetchAndRenderQuestions(); // 触发查询
+    }
+
+    window.handleTagClick = function(el, id, name) {
+        document.querySelectorAll('.tag-item').forEach(e => e.classList.remove('selected'));
+        el.classList.add('selected');
+        
+        selectedTag = { id, name };
+        fetchAndRenderQuestions(); // 触发查询
+    }
+
+
+// ==========================================
+//  核心查询逻辑：支持单选、多选、父子查询
+// ==========================================
+async function fetchAndRenderQuestions() {
+    const placeholder = document.getElementById('placeholder');
+    const container = document.getElementById('questionsContainer');
+    const titleSpan = document.getElementById('resultTitle');
+
+    // 如果两个都没选，显示初始提示
+    if (!selectedCat && !selectedTag) {
+        placeholder.style.display = 'block';
+        container.style.display = 'none';
+        titleSpan.textContent = "题目查询结果";
+        return;
+    }
+
+    // 更新 UI 状态
+    placeholder.style.display = 'none';
+    container.style.display = 'block';
+    container.innerHTML = '<div class="loading">正在检索题库数据...</div>';
+
+    // 动态拼接标题显示文字
+    const catName = selectedCat ? selectedCat.name : "全部分类";
+    const tagName = selectedTag ? selectedTag.name : "全部标签";
+    titleSpan.innerHTML = `<span style="color:var(--primary-color)">${catName}</span> × ${tagName}`;
+
+    try {
+        // 构建请求 URL (如果没选则传 'null')
+        const cId = selectedCat ? selectedCat.id : 'null';
+        const tId = selectedTag ? selectedTag.id : 'null';
+        const response = await fetch(`/api/questions?category_id=${cId}&tag_id=${tId}`);
+        const result = await response.json();
+
+        if (result.status === 'success') {
+            const questions = result.data;
+            
+            // 更新标题统计数量
+            titleSpan.innerHTML += ` <span class="count-badge">共 ${questions.length} 题</span>`;
+
+            if (questions.length === 0) {
+                container.innerHTML = '<div class="empty-state">💡 该筛选组合下暂无题目。</div>';
+            } else {
+                let html = '';
+                questions.forEach(q => {
+                    const answerHtml = q.answer ? q.answer.replace(/\n/g, '<br>') : '暂无解析';
+                    html += `
+                        <div class="real-question-card">
+                            <div class="q-id">ID: ${q.id}</div>
+                            <div class="q-content">${q.content}</div>
+                            
+                            <button class="btn-show-answer" onclick="toggleAnswer(${q.id})">
+                                查看答案与解析
+                            </button>
+                            
+                            <div id="answer-${q.id}" class="q-answer-box" style="display:none; margin-top:12px; padding:12px; background:#f0fdf4; border-left:4px solid #10b981;">
+                                <b style="color:#065f46; font-size:0.85rem;">【参考答案】</b>
+                                <div style="color:#064e3b; margin-top:5px; line-height:1.6;">${answerHtml}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            }
+        }
+    } catch (error) {
+        container.innerHTML = '<div class="empty-state">❌ 网络请求失败，请检查后端服务。</div>';
+    }
+}
+
+// ==========================================
+// 2. 答案切换函数 (如果你的代码里没有就加上)
+// ==========================================
+window.toggleAnswer = function(id) {
+    const box = document.getElementById(`answer-${id}`);
+    const btn = event.target;
+    if (box.style.display === 'none' || box.style.display === '') {
+        box.style.display = 'block';
+        btn.textContent = '隐藏答案';
+    } else {
+        box.style.display = 'none';
+        btn.textContent = '查看答案与解析';
+    }
+}
+
+    // [新增] 用于切换答案显示的独立函数
+    window.toggleAnswer = function(id) {
+        const box = document.getElementById(`answer-${id}`);
+        const btn = event.target;
+        
+        if (box.style.display === 'none' || box.style.display === '') {
+            box.style.display = 'block';
+            btn.textContent = '隐藏答案';
+            btn.style.background = '#f3f4f6';
+            btn.style.color = '#666';
+        } else {
+            box.style.display = 'none';
+            btn.textContent = '查看答案与解析';
+            btn.style.background = 'white';
+            btn.style.color = 'var(--primary-color)';
+        }
+    }
+
+        // ==========================================
+        // 4. 初始化
+        // ==========================================
+        window.onload = function() {
+            // 初始化分类树
+            const catTree = buildTree(dbCategories);
+            document.getElementById('categoryRoot').innerHTML = renderCategoryTree(catTree);
+
+            // 初始化标签组
+            const tagTree = buildTree(dbTags);
+            document.getElementById('tagRoot').innerHTML = renderTagGroups(tagTree);
+        };
+    </script>
+
+    </body>
+    </html>
