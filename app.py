@@ -59,40 +59,55 @@ def get_questions():
     try:
         conn = get_db_connection()
         with conn.cursor() as cursor:
-            # 基础 SQL：使用 DISTINCT 避免重复
-            sql = "SELECT DISTINCT q.id, q.content, q.answer FROM new_questions q"
+            # --- 1. 强化版基础 SQL ---
+            # q.images: 新增的图片字段
+            # c.name: 关联学科表获取学科名称
+            # GROUP_CONCAT: 把该题关联的所有标签名合并成一个字符串，用逗号分隔
+            sql = """
+                SELECT 
+                    q.id, q.content, q.answer, q.images,
+                    c.name as cat_name,
+                    GROUP_CONCAT(t.name) as tag_names
+                FROM new_questions q
+                LEFT JOIN new_category c ON q.category_id = c.id
+                LEFT JOIN question_scenario_rel rel ON q.id = rel.question_id
+                LEFT JOIN scenario_tags t ON rel.tag_id = t.id
+            """
+            
             where_clauses = []
             params = []
 
-            # 情况 A：如果选了学科 (包含父类查子类)
+            # --- 2. 处理学科筛选 (包含父类查子类) ---
             if category_id and category_id != 'null':
                 child_cat_ids = get_all_child_ids(cursor, 'new_category', category_id)
                 placeholders = ', '.join(['%s'] * len(child_cat_ids))
                 where_clauses.append(f"q.category_id IN ({placeholders})")
                 params.extend(child_cat_ids)
 
-            # 情况 B：如果选了标签 (包含父标签查子标签)
+            # --- 3. 处理标签筛选 (关键：使用子查询以保证能查到该题的所有标签) ---
             if tag_id and tag_id != 'null':
-                # 先关联标签关系表
-                sql += " JOIN question_scenario_rel r ON q.id = r.question_id"
                 child_tag_ids = get_all_child_ids(cursor, 'scenario_tags', tag_id)
                 placeholders = ', '.join(['%s'] * len(child_tag_ids))
-                where_clauses.append(f"r.tag_id IN ({placeholders})")
+                # 解释：筛选出“关联了这些标签之一”的题目ID
+                where_clauses.append(f"q.id IN (SELECT question_id FROM question_scenario_rel WHERE tag_id IN ({placeholders}))")
                 params.extend(child_tag_ids)
 
-            # 动态组装 WHERE 语句
+            # --- 4. 组装 SQL ---
             if where_clauses:
                 sql += " WHERE " + " AND ".join(where_clauses)
             
-            sql += " ORDER BY q.id DESC LIMIT 100"
+            # 必须按 q.id 分组，否则 GROUP_CONCAT 会把所有题目揉在一起
+            sql += " GROUP BY q.id ORDER BY q.id DESC LIMIT 100"
             
             cursor.execute(sql, tuple(params))
             questions = cursor.fetchall()
             
         conn.close()
+        # 返回的数据里现在包含了：id, content, answer, images, cat_name, tag_names
         return jsonify({'status': 'success', 'data': questions})
-    except Exception as e:
-        return jsonify({'status': 'error', 'message': str(e)}), 500
 
+    except Exception as e:
+        print(f"Error: {e}") # 打印错误日志方便排查
+        return jsonify({'status': 'error', 'message': str(e)}), 500
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

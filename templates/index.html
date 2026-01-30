@@ -234,6 +234,57 @@
             }
 
 
+            /* 题目图片样式 */
+            .q-image-container {
+                margin: 12px 0;
+                text-align: left;
+            }
+
+            .q-img {
+                max-width: 100%;       /* 宽度自适应，不超出卡片 */
+                max-height: 300px;     /* 设置一个最大高度，防止长图占位过多 */
+                border-radius: 8px;    /* 圆角 */
+                border: 1px solid #eee;
+                cursor: zoom-in;       /* 鼠标移上去显示放大手势 */
+                transition: transform 0.2s;
+            }
+
+            .q-img:hover {
+                transform: scale(1.02); /* 悬浮微扩效果 */
+            }
+
+
+            /* 徽章样式 */
+            .q-badges { margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+            .badge-cat { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
+            .badge-tag { background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+
+            /* 图片容器 */
+            .q-image-container { margin: 12px 0; border-radius: 8px; overflow: hidden; border: 1px solid #eee; width: fit-content; max-width: 100%; }
+            .q-img { display: block; max-width: 100%; max-height: 350px; cursor: zoom-in; object-fit: contain; }
+
+            /* 右上角浮动ID */
+            .q-id-float { position: absolute; top: 10px; right: 15px; font-size: 0.7rem; color: #9ca3af; }
+
+            .q-content {
+                white-space: pre-wrap;
+                word-wrap: break-word;
+                
+                /* 1. 移除默认的首行缩进（防止有的浏览器默认带了缩进） */
+                text-indent: 0; 
+                
+                /* 2. 增加一点点内边距，让文字不贴边，看起来更舒服 */
+                padding: 5px 2px;
+                
+                /* 3. 使用两端对齐，看起来更像书本排版 */
+                text-align: justify;
+                
+                /* 4. 确保行高足够，文字不拥挤 */
+                line-height: 1.6;
+                color: #374151;
+            }
+
+
 
         </style>
     </head>
@@ -243,7 +294,7 @@
         <div>
             <h1 style="margin:0; font-size: 1.4rem;">📚 新版题库体系演示</h1>
             <div style="font-size: 0.85rem; color: #6b7280; margin-top: 5px;">
-                基于 SQL Dump 2026/01/28 版本 - 学科与维度分离架构
+                学科与维度分离架构
             </div>
         </div>
     </header>
@@ -440,33 +491,22 @@ async function fetchAndRenderQuestions() {
     const container = document.getElementById('questionsContainer');
     const titleSpan = document.getElementById('resultTitle');
 
-    // ==========================================
-    // 【微调核心 1】：处理“全不选”的状态
-    // 如果你把学科和标签都取消选中了，我们要回到初始状态
-    // ==========================================
     if (selectedCat === null && selectedTag === null) {
-        placeholder.style.display = 'block'; // 显示那个带虚线的初始提示
-        container.style.display = 'none';   // 隐藏题目列表
-        titleSpan.textContent = "题目查询结果"; // 重置标题
-        return; // 直接结束函数，不发请求
+        placeholder.style.display = 'block';
+        container.style.display = 'none';
+        titleSpan.textContent = "题目查询结果";
+        return;
     }
 
-    // ==========================================
-    // 只要有一个被选中，就会往下走，开始执行查询
-    // ==========================================
     placeholder.style.display = 'none';
     container.style.display = 'block';
     container.innerHTML = '<div class="loading">正在检索题库数据...</div>';
 
-    // 【微调核心 2】：动态标题
-    // 需要判断 null，否则取消选中时会显示 "undefined" 或报错
     const catName = selectedCat ? selectedCat.name : "全部分类";
     const tagName = selectedTag ? selectedTag.name : "全部标签";
     titleSpan.innerHTML = `<span style="color:var(--primary-color)">${catName}</span> × ${tagName}`;
 
     try {
-        // 【微调核心 3】：构建 URL 参数
-        // 如果 selectedCat 是 null，我们就传字符串 'null' 给后端，后端代码已经写好了处理逻辑
         const cId = selectedCat ? selectedCat.id : 'null';
         const tId = selectedTag ? selectedTag.id : 'null';
         
@@ -482,12 +522,52 @@ async function fetchAndRenderQuestions() {
             } else {
                 let html = '';
                 questions.forEach(q => {
+                    // 1. 处理解析文本
                     const answerHtml = q.answer ? q.answer.replace(/\n/g, '<br>') : '暂无解析';
+                    
+                    // 2. 处理图片路径 (假设你把图片放到了 static/images 目录下)
+                    let imageHtml = '';
+                    if (q.images && q.images.trim() !== '') {
+                        // 如果数据库存的是 "1.jpg"，拼接成 "/static/images/1.jpg"
+                        // 如果数据库存的已经是完整路径，则直接使用
+                        const imgPath = q.images.startsWith('http') || q.images.startsWith('/') 
+                                        ? q.images 
+                                        : `/static/images/${q.images}`;
+                        
+                        imageHtml = `
+                            <div class="q-image-container">
+                                <img src="${imgPath}" class="q-img" alt="题目图片" onclick="window.open(this.src)">
+                            </div>
+                        `;
+                    }
+
+                    // 3. 处理标签徽章
+                    let tagsHtml = '';
+                    if (q.tag_names) {
+                        const uniqueTags = [...new Set(q.tag_names.split(','))];
+                        uniqueTags.forEach(t => {
+                            tagsHtml += `<span class="badge-tag"># ${t}</span>`;
+                        });
+                    }
+
+                    // 4. 组装卡片
                     html += `
-                        <div class="real-question-card">
-                            <div class="q-id">ID: ${q.id}</div>
-                            <div class="q-content">${q.content}</div>
+                        <div class="real-question-card" style="position: relative;">
+                            <div class="q-id-float">ID: ${q.id}</div>
+                            
+                            <div class="q-badges">
+                                <span class="badge-cat">${q.cat_name || '未分类'}</span>
+                                ${tagsHtml}
+                            </div>
+
+                            <div class="q-content" style="font-size: 1.05rem; line-height: 1.6; margin-bottom: 10px;">
+                                ${q.content}
+                            </div>
+
+                            ${imageHtml}
+
                             <button class="btn-show-answer" onclick="toggleAnswer(${q.id})">查看答案与解析</button>
+                            
                             <div id="answer-${q.id}" class="q-answer-box" style="display:none; margin-top:12px; padding:12px; background:#f0fdf4; border-left:4px solid #10b981;">
                                 <b style="color:#065f46; font-size:0.85rem;">【参考答案】</b>
                                 <div style="color:#064e3b; margin-top:5px; line-height:1.6;">${answerHtml}</div>

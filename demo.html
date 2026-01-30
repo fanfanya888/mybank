@@ -1,0 +1,556 @@
+
+    <!DOCTYPE html>
+    <html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>新版题库系统 - 学科与多维标签融合</title>
+        <style>
+            :root {
+                --primary-color: #2563eb;
+                --strategy-color: #dc2626;
+                --bg-color: #f3f4f6;
+                --card-bg: #ffffff;
+                --text-main: #1f2937;
+                --border-color: #e5e7eb;
+            }
+
+            body {
+                font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                background-color: var(--bg-color);
+                margin: 0;
+                padding: 20px;
+                color: var(--text-main);
+                height: 100vh;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+            }
+
+            header {
+                background: var(--card-bg);
+                padding: 15px 30px;
+                border-radius: 12px;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+                margin-bottom: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .container {
+                display: grid;
+                grid-template-columns: 350px 1fr 320px; /* 右侧稍微宽一点 */
+                gap: 20px;
+                flex: 1;
+                overflow: hidden;
+            }
+
+            .panel {
+                background: var(--card-bg);
+                border-radius: 12px;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            .panel-header {
+                padding: 15px;
+                border-bottom: 1px solid var(--border-color);
+                font-weight: bold;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                background: #fafafa;
+            }
+
+            .panel-body {
+                padding: 15px;
+                overflow-y: auto;
+                flex: 1;
+            }
+
+            /* --- 左侧分类树样式 --- */
+            .tree ul { list-style-type: none; padding-left: 15px; margin: 0; }
+            .tree > ul { padding-left: 0; }
+            .tree li { margin: 4px 0; }
+            
+            .tree-node {
+                display: flex;
+                align-items: center;
+                padding: 6px 10px;
+                border-radius: 6px;
+                cursor: pointer;
+                transition: background 0.2s;
+                font-size: 0.9rem;
+                color: #374151;
+            }
+            .tree-node:hover { background-color: #eff6ff; }
+            .tree-node.active { background-color: #dbeafe; color: var(--primary-color); font-weight: 700; }
+            
+            .toggle-icon { width: 20px; color: #9ca3af; font-size: 0.7rem; text-align: center;}
+
+            /* --- 中间演示区样式 --- */
+            .demo-area {
+                display: flex; 
+                flex-direction: column; 
+                align-items: center; 
+                justify-content: center;
+                text-align: center;
+            }
+            .question-card {
+                border: 2px dashed var(--border-color);
+                padding: 30px;
+                border-radius: 16px;
+                width: 85%;
+                background: #fafafa;
+                position: relative;
+                text-align: left;
+            }
+            .badge-tag {
+                background: #10b981; color: white; padding: 4px 10px; 
+                border-radius: 4px; font-size: 0.75rem; margin-right: 5px;
+            }
+            .badge-cat {
+                background: #2563eb; color: white; padding: 4px 10px; 
+                border-radius: 4px; font-size: 0.75rem;
+            }
+
+            /* --- 右侧标签分组样式 (重点修改) --- */
+            .tag-group { margin-bottom: 20px; }
+            .tag-group-title {
+                font-size: 0.85rem;
+                color: #6b7280;
+                font-weight: bold;
+                margin-bottom: 8px;
+                display: flex;
+                align-items: center;
+            }
+            .tag-group-title::before {
+                content: ''; display: inline-block; width: 4px; height: 12px;
+                background: #cbd5e1; margin-right: 8px; border-radius: 2px;
+            }
+            
+            /* 专门给"国家战略"组的样式 */
+            .tag-group.strategy .tag-group-title { color: var(--strategy-color); }
+            .tag-group.strategy .tag-group-title::before { background: var(--strategy-color); }
+
+            .tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+            
+            .tag-item {
+                background: #f3f4f6;
+                padding: 5px 10px;
+                border-radius: 6px;
+                font-size: 0.8rem;
+                cursor: pointer;
+                border: 1px solid transparent;
+                transition: all 0.2s;
+            }
+            .tag-item:hover { background: #e5e7eb; transform: translateY(-1px); }
+            .tag-item.selected {
+                background: #3b82f6; color: white;
+                box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+            }
+
+            /* 战略标签特殊样式 */
+            .tag-group.strategy .tag-item {
+                background: #fef2f2; color: #991b1b; border-color: #fecaca;
+            }
+            .tag-group.strategy .tag-item.selected {
+                background: #dc2626; color: white; border-color: #dc2626;
+                box-shadow: 0 2px 4px rgba(220, 38, 38, 0.3);
+            }
+
+            /* 新增：查询出的题目卡片样式 */
+            .real-question-card {
+                background: #fff;
+                border: 1px solid var(--border-color);
+                border-radius: 8px;
+                padding: 15px;
+                margin-bottom: 12px;
+                text-align: left;
+                transition: all 0.2s;
+            }
+            .real-question-card:hover {
+                border-color: var(--primary-color);
+                box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            }
+            .q-id { font-size: 0.7rem; color: #9ca3af; margin-bottom: 5px; }
+            .q-content { font-size: 0.95rem; color: var(--text-main); line-height: 1.5; }
+            
+            .loading { text-align: center; color: #6b7280; padding: 20px; }
+            .empty-state { text-align: center; color: #9ca3af; padding: 40px; }
+
+            /* 答案解析区的样式 */
+            .q-answer-box {
+                margin-top: 12px;
+                padding: 12px;
+                background-color: #f0fdf4; /* 浅绿色背景 */
+                border-left: 4px solid #10b981;
+                border-radius: 4px;
+                display: none; /* 默认隐藏 */
+            }
+
+            .answer-label {
+                font-weight: bold;
+                color: #065f46;
+                margin-bottom: 5px;
+                display: block;
+                font-size: 0.85rem;
+            }
+
+            .answer-text {
+                color: #064e3b;
+                font-size: 0.95rem;
+                line-height: 1.6;
+            }
+
+            /* 显示答案按钮 */
+            .btn-show-answer {
+                margin-top: 10px;
+                background: white;
+                border: 1px solid var(--primary-color);
+                color: var(--primary-color);
+                padding: 5px 12px;
+                border-radius: 4px;
+                font-size: 0.8rem;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+
+            .btn-show-answer:hover {
+                background: var(--primary-color);
+                color: white;
+            }
+
+            /* 数量角标样式 */
+            .count-badge {
+                background: #e5e7eb;
+                color: #4b5563;
+                padding: 2px 8px;
+                border-radius: 10px;
+                font-size: 0.75rem;
+                margin-left: 8px;
+            }
+
+
+
+        </style>
+    </head>
+    <body>
+
+    <header>
+        <div>
+            <h1 style="margin:0; font-size: 1.4rem;">📚 新版题库体系演示</h1>
+            <div style="font-size: 0.85rem; color: #6b7280; margin-top: 5px;">
+                学科与维度分离架构
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- 1. 左侧：学科分类树 -->
+        <div class="panel tree">
+            <div class="panel-header">
+                <span>📖</span> 学科知识体系 (Category)
+            </div>
+            <div class="panel-body" id="categoryRoot">
+                <!-- JS 渲染 -->
+            </div>
+        </div>
+
+<!-- 2. 中间：题目展示区 -->
+        <div class="panel">
+            <div class="panel-header">
+                <span>🔍</span> 
+                <!-- 新增 ID: resultTitle -->
+                <span id="resultTitle">题目查询结果</span>
+            </div>
+            <div class="panel-body demo-area" style="align-items: flex-start; display: block;">
+                
+                <!-- 初始提示 -->
+                <div id="placeholder" style="width:100%; text-align:center; margin-top: 50px; color: #9ca3af;">
+                    <p>请分别选择左侧的<b>[学科]</b>和右侧的<b>[标签]</b><br>系统将自动查询数据库</p>
+                </div>
+
+                <!-- 【关键】新增 ID: questionsContainer，用于装载数据库查出来的题目 -->
+                <div id="questionsContainer" style="display: none; width: 100%;">
+                    <!-- JS 渲染内容会出现在这里 -->
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 3. 右侧：多维标签分组 -->
+        <div class="panel">
+            <div class="panel-header">
+                <span>🏷️</span> 多维标签系统 (Tags)
+            </div>
+            <div class="panel-body" id="tagRoot">
+                <!-- JS 渲染 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 接收 Flask 传来的数据
+        const dbCategories = [{"id": 1001, "name": "哲学", "parent_id": 10, "level": 2, "sort_order": 1}, {"id": 2001, "name": "理论经济学", "parent_id": 20, "level": 2, "sort_order": 1}, {"id": 3001, "name": "法学", "parent_id": 30, "level": 2, "sort_order": 1}, {"id": 4001, "name": "教育学", "parent_id": 40, "level": 2, "sort_order": 1}, {"id": 5001, "name": "中国语言文学", "parent_id": 50, "level": 2, "sort_order": 1}, {"id": 6001, "name": "考古学", "parent_id": 60, "level": 2, "sort_order": 1}, {"id": 7001, "name": "数学", "parent_id": 70, "level": 2, "sort_order": 1}, {"id": 8001, "name": "力学", "parent_id": 80, "level": 2, "sort_order": 1}, {"id": 9001, "name": "作物学", "parent_id": 90, "level": 2, "sort_order": 1}, {"id": 10001, "name": "基础医学", "parent_id": 100, "level": 2, "sort_order": 1}, {"id": 11001, "name": "军事思想与军事历史", "parent_id": 110, "level": 2, "sort_order": 1}, {"id": 12001, "name": "管理科学与工程", "parent_id": 120, "level": 2, "sort_order": 1}, {"id": 13001, "name": "艺术学", "parent_id": 130, "level": 2, "sort_order": 1}, {"id": 14001, "name": "集成电路科学与工程", "parent_id": 140, "level": 2, "sort_order": 1}, {"id": 1002, "name": "应用伦理", "parent_id": 10, "level": 2, "sort_order": 2}, {"id": 2002, "name": "应用经济学", "parent_id": 20, "level": 2, "sort_order": 2}, {"id": 3002, "name": "政治学", "parent_id": 30, "level": 2, "sort_order": 2}, {"id": 4002, "name": "心理学", "parent_id": 40, "level": 2, "sort_order": 2}, {"id": 5002, "name": "外国语言文学", "parent_id": 50, "level": 2, "sort_order": 2}, {"id": 6002, "name": "中国史", "parent_id": 60, "level": 2, "sort_order": 2}, {"id": 7002, "name": "物理学", "parent_id": 70, "level": 2, "sort_order": 2}, {"id": 8002, "name": "机械工程", "parent_id": 80, "level": 2, "sort_order": 2}, {"id": 9002, "name": "园艺学", "parent_id": 90, "level": 2, "sort_order": 2}, {"id": 10002, "name": "临床医学", "parent_id": 100, "level": 2, "sort_order": 2}, {"id": 11002, "name": "战略学", "parent_id": 110, "level": 2, "sort_order": 2}, {"id": 12002, "name": "工商管理学", "parent_id": 120, "level": 2, "sort_order": 2}, {"id": 14002, "name": "国家安全学", "parent_id": 140, "level": 2, "sort_order": 2}, {"id": 3003, "name": "社会学", "parent_id": 30, "level": 2, "sort_order": 3}, {"id": 4003, "name": "体育学", "parent_id": 40, "level": 2, "sort_order": 3}, {"id": 5003, "name": "新闻传播学", "parent_id": 50, "level": 2, "sort_order": 3}, {"id": 6003, "name": "世界史", "parent_id": 60, "level": 2, "sort_order": 3}, {"id": 7003, "name": "化学", "parent_id": 70, "level": 2, "sort_order": 3}, {"id": 8003, "name": "光学工程", "parent_id": 80, "level": 2, "sort_order": 3}, {"id": 9003, "name": "农业资源与环境", "parent_id": 90, "level": 2, "sort_order": 3}, {"id": 10003, "name": "口腔医学", "parent_id": 100, "level": 2, "sort_order": 3}, {"id": 11003, "name": "联合作战学", "parent_id": 110, "level": 2, "sort_order": 3}, {"id": 12003, "name": "农林经济管理", "parent_id": 120, "level": 2, "sort_order": 3}, {"id": 14003, "name": "设计学", "parent_id": 140, "level": 2, "sort_order": 3}, {"id": 3004, "name": "民族学", "parent_id": 30, "level": 2, "sort_order": 4}, {"id": 7004, "name": "天文学", "parent_id": 70, "level": 2, "sort_order": 4}, {"id": 8004, "name": "仪器科学与技术", "parent_id": 80, "level": 2, "sort_order": 4}, {"id": 9004, "name": "植物保护", "parent_id": 90, "level": 2, "sort_order": 4}, {"id": 10004, "name": "公共卫生与预防医学", "parent_id": 100, "level": 2, "sort_order": 4}, {"id": 11004, "name": "军兵种作战学", "parent_id": 110, "level": 2, "sort_order": 4}, {"id": 12004, "name": "公共管理学", "parent_id": 120, "level": 2, "sort_order": 4}, {"id": 14004, "name": "遥感科学与技术", "parent_id": 140, "level": 2, "sort_order": 4}, {"id": 3005, "name": "马克思主义理论", "parent_id": 30, "level": 2, "sort_order": 5}, {"id": 7005, "name": "地理学", "parent_id": 70, "level": 2, "sort_order": 5}, {"id": 8005, "name": "材料科学与工程", "parent_id": 80, "level": 2, "sort_order": 5}, {"id": 10005, "name": "中医学", "parent_id": 100, "level": 2, "sort_order": 5}, {"id": 11005, "name": "军队指挥学", "parent_id": 110, "level": 2, "sort_order": 5}, {"id": 12005, "name": "信息资源管理", "parent_id": 120, "level": 2, "sort_order": 5}, {"id": 14005, "name": "智能科学与技术", "parent_id": 140, "level": 2, "sort_order": 5}, {"id": 3006, "name": "公安学", "parent_id": 30, "level": 2, "sort_order": 6}, {"id": 7006, "name": "大气科学", "parent_id": 70, "level": 2, "sort_order": 6}, {"id": 8006, "name": "冶金工程", "parent_id": 80, "level": 2, "sort_order": 6}, {"id": 9006, "name": "兽医学", "parent_id": 90, "level": 2, "sort_order": 6}, {"id": 10006, "name": "中西医结合", "parent_id": 100, "level": 2, "sort_order": 6}, {"id": 11006, "name": "军队政治工作学", "parent_id": 110, "level": 2, "sort_order": 6}, {"id": 14006, "name": "纳米科学与工程", "parent_id": 140, "level": 2, "sort_order": 6}, {"id": 3007, "name": "中共党史党建学", "parent_id": 30, "level": 2, "sort_order": 7}, {"id": 7007, "name": "海洋科学", "parent_id": 70, "level": 2, "sort_order": 7}, {"id": 8007, "name": "动力工程及工程热物理", "parent_id": 80, "level": 2, "sort_order": 7}, {"id": 9007, "name": "林学", "parent_id": 90, "level": 2, "sort_order": 7}, {"id": 10007, "name": "药学", "parent_id": 100, "level": 2, "sort_order": 7}, {"id": 11007, "name": "军事后勤学", "parent_id": 110, "level": 2, "sort_order": 7}, {"id": 14007, "name": "区域国别学", "parent_id": 140, "level": 2, "sort_order": 7}, {"id": 3008, "name": "纪检监察学", "parent_id": 30, "level": 2, "sort_order": 8}, {"id": 7008, "name": "地球物理学", "parent_id": 70, "level": 2, "sort_order": 8}, {"id": 8008, "name": "电气工程", "parent_id": 80, "level": 2, "sort_order": 8}, {"id": 9008, "name": "水产", "parent_id": 90, "level": 2, "sort_order": 8}, {"id": 10008, "name": "中药学", "parent_id": 100, "level": 2, "sort_order": 8}, {"id": 11008, "name": "军事装备学", "parent_id": 110, "level": 2, "sort_order": 8}, {"id": 7009, "name": "地质学", "parent_id": 70, "level": 2, "sort_order": 9}, {"id": 8009, "name": "电子科学与技术", "parent_id": 80, "level": 2, "sort_order": 9}, {"id": 9009, "name": "草学", "parent_id": 90, "level": 2, "sort_order": 9}, {"id": 10009, "name": "特种医学", "parent_id": 100, "level": 2, "sort_order": 9}, {"id": 11009, "name": "军事管理学", "parent_id": 110, "level": 2, "sort_order": 9}, {"id": 10, "name": "哲学", "parent_id": 0, "level": 1, "sort_order": 10}, {"id": 2003, "name": "金融", "parent_id": 20, "level": 2, "sort_order": 10}, {"id": 5004, "name": "翻译", "parent_id": 50, "level": 2, "sort_order": 10}, {"id": 6004, "name": "博物馆", "parent_id": 60, "level": 2, "sort_order": 10}, {"id": 7010, "name": "生物学与生态学", "parent_id": 70, "level": 2, "sort_order": 10}, {"id": 8010, "name": "信息与通信工程", "parent_id": 80, "level": 2, "sort_order": 10}, {"id": 10010, "name": "医学技术", "parent_id": 100, "level": 2, "sort_order": 10}, {"id": 11010, "name": "军事训练学", "parent_id": 110, "level": 2, "sort_order": 10}, {"id": 13002, "name": "音乐", "parent_id": 130, "level": 2, "sort_order": 10}, {"id": 14008, "name": "密码", "parent_id": 140, "level": 2, "sort_order": 10}, {"id": 2004, "name": "应用统计", "parent_id": 20, "level": 2, "sort_order": 11}, {"id": 3010, "name": "社会工作", "parent_id": 30, "level": 2, "sort_order": 11}, {"id": 5005, "name": "新闻与传播", "parent_id": 50, "level": 2, "sort_order": 11}, {"id": 6005, "name": "文物", "parent_id": 60, "level": 2, "sort_order": 11}, {"id": 7011, "name": "系统科学", "parent_id": 70, "level": 2, "sort_order": 11}, {"id": 8011, "name": "控制科学与工程", "parent_id": 80, "level": 2, "sort_order": 11}, {"id": 10011, "name": "护理学", "parent_id": 100, "level": 2, "sort_order": 11}, {"id": 11011, "name": "军事智能", "parent_id": 110, "level": 2, "sort_order": 11}, {"id": 13003, "name": "舞蹈", "parent_id": 130, "level": 2, "sort_order": 11}, {"id": 2005, "name": "税务", "parent_id": 20, "level": 2, "sort_order": 12}, {"id": 3011, "name": "警务", "parent_id": 30, "level": 2, "sort_order": 12}, {"id": 4006, "name": "国际中文教育", "parent_id": 40, "level": 2, "sort_order": 12}, {"id": 5006, "name": "出版", "parent_id": 50, "level": 2, "sort_order": 12}, {"id": 7012, "name": "科学技术史", "parent_id": 70, "level": 2, "sort_order": 12}, {"id": 8012, "name": "计算机科学与技术", "parent_id": 80, "level": 2, "sort_order": 12}, {"id": 9012, "name": "农业", "parent_id": 90, "level": 2, "sort_order": 12}, {"id": 10012, "name": "法医学", "parent_id": 100, "level": 2, "sort_order": 12}, {"id": 13004, "name": "戏剧与影视", "parent_id": 130, "level": 2, "sort_order": 12}, {"id": 2006, "name": "国际商务", "parent_id": 20, "level": 2, "sort_order": 13}, {"id": 3012, "name": "知识产权", "parent_id": 30, "level": 2, "sort_order": 13}, {"id": 4007, "name": "应用心理", "parent_id": 40, "level": 2, "sort_order": 13}, {"id": 8013, "name": "建筑学与城乡规划学", "parent_id": 80, "level": 2, "sort_order": 13}, {"id": 13005, "name": "戏曲与曲艺", "parent_id": 130, "level": 2, "sort_order": 13}, {"id": 2007, "name": "保险", "parent_id": 20, "level": 2, "sort_order": 14}, {"id": 3013, "name": "国际事务", "parent_id": 30, "level": 2, "sort_order": 14}, {"id": 7014, "name": "统计学", "parent_id": 70, "level": 2, "sort_order": 14}, {"id": 8014, "name": "土木工程", "parent_id": 80, "level": 2, "sort_order": 14}, {"id": 13006, "name": "美术与书法", "parent_id": 130, "level": 2, "sort_order": 14}, {"id": 2008, "name": "资产评估", "parent_id": 20, "level": 2, "sort_order": 15}, {"id": 8015, "name": "水利工程", "parent_id": 80, "level": 2, "sort_order": 15}, {"id": 9015, "name": "食品与营养", "parent_id": 90, "level": 2, "sort_order": 15}, {"id": 13007, "name": "设计", "parent_id": 130, "level": 2, "sort_order": 15}, {"id": 2009, "name": "数字经济", "parent_id": 20, "level": 2, "sort_order": 16}, {"id": 8016, "name": "测绘科学与技术", "parent_id": 80, "level": 2, "sort_order": 16}, {"id": 8017, "name": "化学工程与技术", "parent_id": 80, "level": 2, "sort_order": 17}, {"id": 8018, "name": "地质资源与地质工程", "parent_id": 80, "level": 2, "sort_order": 18}, {"id": 8019, "name": "矿业工程", "parent_id": 80, "level": 2, "sort_order": 19}, {"id": 20, "name": "经济学", "parent_id": 0, "level": 1, "sort_order": 20}, {"id": 8020, "name": "石油与天然气工程", "parent_id": 80, "level": 2, "sort_order": 20}, {"id": 8021, "name": "纺织科学与工程", "parent_id": 80, "level": 2, "sort_order": 21}, {"id": 8022, "name": "轻工技术与工程", "parent_id": 80, "level": 2, "sort_order": 22}, {"id": 11014, "name": "作战指挥保障", "parent_id": 110, "level": 2, "sort_order": 22}, {"id": 8023, "name": "交通运输工程", "parent_id": 80, "level": 2, "sort_order": 23}, {"id": 11015, "name": "战时政治工作", "parent_id": 110, "level": 2, "sort_order": 23}, {"id": 8024, "name": "船舶与海洋工程", "parent_id": 80, "level": 2, "sort_order": 24}, {"id": 8025, "name": "航空宇航科学与技术", "parent_id": 80, "level": 2, "sort_order": 25}, {"id": 8026, "name": "兵器科学与技术", "parent_id": 80, "level": 2, "sort_order": 26}, {"id": 8027, "name": "核科学与技术", "parent_id": 80, "level": 2, "sort_order": 27}, {"id": 8028, "name": "农业工程", "parent_id": 80, "level": 2, "sort_order": 28}, {"id": 8029, "name": "林业工程", "parent_id": 80, "level": 2, "sort_order": 29}, {"id": 30, "name": "法学", "parent_id": 0, "level": 1, "sort_order": 30}, {"id": 8030, "name": "环境科学与工程", "parent_id": 80, "level": 2, "sort_order": 30}, {"id": 8032, "name": "食品科学与工程", "parent_id": 80, "level": 2, "sort_order": 32}, {"id": 8034, "name": "软件工程", "parent_id": 80, "level": 2, "sort_order": 34}, {"id": 8035, "name": "生物工程", "parent_id": 80, "level": 2, "sort_order": 35}, {"id": 8036, "name": "安全科学与工程", "parent_id": 80, "level": 2, "sort_order": 36}, {"id": 8037, "name": "公安技术", "parent_id": 80, "level": 2, "sort_order": 37}, {"id": 8038, "name": "网络空间安全", "parent_id": 80, "level": 2, "sort_order": 38}, {"id": 40, "name": "教育学", "parent_id": 0, "level": 1, "sort_order": 40}, {"id": 8041, "name": "电子信息", "parent_id": 80, "level": 2, "sort_order": 42}, {"id": 8043, "name": "材料与化工", "parent_id": 80, "level": 2, "sort_order": 44}, {"id": 8044, "name": "资源与环境", "parent_id": 80, "level": 2, "sort_order": 45}, {"id": 8045, "name": "能源动力", "parent_id": 80, "level": 2, "sort_order": 46}, {"id": 8046, "name": "土木水利", "parent_id": 80, "level": 2, "sort_order": 47}, {"id": 8047, "name": "生物与医药", "parent_id": 80, "level": 2, "sort_order": 48}, {"id": 50, "name": "文学", "parent_id": 0, "level": 1, "sort_order": 50}, {"id": 60, "name": "历史学", "parent_id": 0, "level": 1, "sort_order": 60}, {"id": 70, "name": "理学", "parent_id": 0, "level": 1, "sort_order": 70}, {"id": 80, "name": "工学", "parent_id": 0, "level": 1, "sort_order": 80}, {"id": 90, "name": "农学", "parent_id": 0, "level": 1, "sort_order": 90}, {"id": 100, "name": "医学", "parent_id": 0, "level": 1, "sort_order": 100}, {"id": 110, "name": "军事学", "parent_id": 0, "level": 1, "sort_order": 110}, {"id": 120, "name": "管理学", "parent_id": 0, "level": 1, "sort_order": 120}, {"id": 130, "name": "艺术学", "parent_id": 0, "level": 1, "sort_order": 130}, {"id": 140, "name": "交叉学科", "parent_id": 0, "level": 1, "sort_order": 140}];
+        const dbTags = [{"id": 1, "name": "国家战略与未来产业 (十五五)", "parent_id": 0, "level": 1, "sort_order": 1}, {"id": 2, "name": "能力/知识点维度 (Skills/Topics)", "parent_id": 0, "level": 1, "sort_order": 10}, {"id": 101, "name": "新能源产业", "parent_id": 1, "level": 2, "sort_order": 10}, {"id": 301, "name": "入门", "parent_id": 3, "level": 2, "sort_order": 10}, {"id": 401, "name": "选择题", "parent_id": 4, "level": 2, "sort_order": 10}, {"id": 501, "name": "逻辑推理", "parent_id": 5, "level": 2, "sort_order": 10}, {"id": 3, "name": "难度维度 (Difficulty)", "parent_id": 0, "level": 1, "sort_order": 20}, {"id": 102, "name": "新材料", "parent_id": 1, "level": 2, "sort_order": 20}, {"id": 302, "name": "中等", "parent_id": 3, "level": 2, "sort_order": 20}, {"id": 402, "name": "代码填空", "parent_id": 4, "level": 2, "sort_order": 20}, {"id": 502, "name": "代码规范", "parent_id": 5, "level": 2, "sort_order": 20}, {"id": 4, "name": "考察形式 (Question Type)", "parent_id": 0, "level": 1, "sort_order": 30}, {"id": 103, "name": "低空经济", "parent_id": 1, "level": 2, "sort_order": 30}, {"id": 303, "name": "困难", "parent_id": 3, "level": 2, "sort_order": 30}, {"id": 403, "name": "简答", "parent_id": 4, "level": 2, "sort_order": 30}, {"id": 503, "name": "系统设计能力", "parent_id": 5, "level": 2, "sort_order": 30}, {"id": 5, "name": "核心素养 (Competency)", "parent_id": 0, "level": 1, "sort_order": 40}, {"id": 104, "name": "航空航天", "parent_id": 1, "level": 2, "sort_order": 40}, {"id": 304, "name": "竞赛级", "parent_id": 3, "level": 2, "sort_order": 40}, {"id": 404, "name": "面试题", "parent_id": 4, "level": 2, "sort_order": 40}, {"id": 6, "name": "通用标签 (General)", "parent_id": 0, "level": 1, "sort_order": 50}, {"id": 105, "name": "量子科技", "parent_id": 1, "level": 2, "sort_order": 50}, {"id": 405, "name": "实战项目", "parent_id": 4, "level": 2, "sort_order": 50}, {"id": 106, "name": "生物制造", "parent_id": 1, "level": 2, "sort_order": 60}, {"id": 107, "name": "氢能与核聚变", "parent_id": 1, "level": 2, "sort_order": 70}, {"id": 108, "name": "脑机接口", "parent_id": 1, "level": 2, "sort_order": 80}, {"id": 109, "name": "具身智能", "parent_id": 1, "level": 2, "sort_order": 90}, {"id": 110, "name": "6G通信", "parent_id": 1, "level": 2, "sort_order": 100}];
+
+        // 状态
+        let selectedCat = null;
+        let selectedTag = null;
+
+        // 通用：构建树形结构函数
+        function buildTree(items, parentId = 0) {
+            return items
+                .filter(item => item.parent_id === parentId)
+                // 根据数据库的 sort_order 排序
+                .sort((a, b) => (a.sort_order || 99) - (b.sort_order || 99))
+                .map(item => ({
+                    ...item,
+                    children: buildTree(items, item.id)
+                }));
+        }
+
+        // ==========================================
+        // 1. 渲染左侧：递归树 (和之前一样)
+        // ==========================================
+        function renderCategoryTree(nodes) {
+            if (!nodes || nodes.length === 0) return '';
+            let html = '<ul>';
+            nodes.forEach(node => {
+                const hasChildren = node.children && node.children.length > 0;
+                const icon = hasChildren ? '▶' : '•';
+                html += `
+                    <li>
+                        <div class="tree-node" onclick="handleCatClick(this, ${node.id}, '${node.name}')">
+                            <span class="toggle-icon">${icon}</span>
+                            ${node.name}
+                        </div>
+                        <div class="children" style="display:none">
+                            ${renderCategoryTree(node.children)}
+                        </div>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+            return html;
+        }
+
+        // ==========================================
+        // 2. 渲染右侧：分组列表 (新逻辑)
+        // ==========================================
+        function renderTagGroups(treeData) {
+            let html = '';
+            treeData.forEach(group => {
+                // 判断是否是"国家战略"组 (ID=1)
+                const isStrategy = group.id === 1;
+                const extraClass = isStrategy ? 'strategy' : '';
+                
+                html += `
+                    <div class="tag-group ${extraClass}">
+                        <div class="tag-group-title">${group.name}</div>
+                        <div class="tag-list">
+                `;
+                
+                // 渲染该组下的子标签
+                if (group.children && group.children.length > 0) {
+                    group.children.forEach(tag => {
+                        html += `
+                            <div class="tag-item" onclick="handleTagClick(this, ${tag.id}, '${tag.name}')">
+                                ${tag.name}
+                            </div>
+                        `;
+                    });
+                } else {
+                    html += '<span style="color:#ccc; font-size:0.8rem;">无子标签</span>';
+                }
+                
+                html += `</div></div>`;
+            });
+            return html;
+        }
+
+    // ==========================================
+    // 核心修改：点击处理与 AJAX 查询
+    // ==========================================
+
+    window.handleCatClick = function(el, id, name) {
+        // 强制把 id 转为数字，防止字符串和数字对比失败 (例如 "5" === 5 为 false)
+        const currentId = Number(id);
+
+        // 检查逻辑：如果当前已经选中了，且点击的又是同一个 ID
+        if (selectedCat && Number(selectedCat.id) === currentId) {
+            // 【执行取消操作】
+            selectedCat = null; 
+            el.classList.remove('active');
+            console.log("学科已取消选中"); 
+        } else {
+            // 【执行选中操作】
+            // 1. 先清除掉网页上所有学科的高亮
+            document.querySelectorAll('.tree-node').forEach(node => {
+                node.classList.remove('active');
+            });
+            // 2. 给当前点击的加上高亮
+            el.classList.add('active');
+            // 3. 更新全局变量
+            selectedCat = { id: currentId, name: name };
+            console.log("学科已选中:", name);
+        }
+
+        // --- 树形结构的折叠/展开逻辑 (不影响查询，仅影响视觉) ---
+        const childContainer = el.nextElementSibling;
+        if (childContainer && childContainer.classList.contains('children')) {
+            const isHidden = childContainer.style.display === 'none';
+            childContainer.style.display = isHidden ? 'block' : 'none';
+            const icon = el.querySelector('.toggle-icon');
+            if (icon && icon.textContent !== '•') {
+                icon.textContent = isHidden ? '▼' : '▶';
+            }
+        }
+        
+        // 最后：一定要调用查询函数刷新列表
+        fetchAndRenderQuestions();
+    }
+
+    window.handleTagClick = function(el, id, name) {
+        // 检查是否是重复点击已选中的项
+        if (selectedTag && selectedTag.id === id) {
+            // 如果是，则取消选中
+            selectedTag = null;
+            el.classList.remove('selected');
+        } else {
+            // 如果不是，则正常选中
+            document.querySelectorAll('.tag-item').forEach(e => e.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedTag = { id, name };
+        }
+        
+        // 触发查询
+        fetchAndRenderQuestions();
+    }
+
+
+// ==========================================
+//  核心查询逻辑：支持单选、多选、父子查询
+// ==========================================
+async function fetchAndRenderQuestions() {
+    const placeholder = document.getElementById('placeholder');
+    const container = document.getElementById('questionsContainer');
+    const titleSpan = document.getElementById('resultTitle');
+
+    // ==========================================
+    // 【微调核心 1】：处理“全不选”的状态
+    // 如果你把学科和标签都取消选中了，我们要回到初始状态
+    // ==========================================
+    if (selectedCat === null && selectedTag === null) {
+        placeholder.style.display = 'block'; // 显示那个带虚线的初始提示
+        container.style.display = 'none';   // 隐藏题目列表
+        titleSpan.textContent = "题目查询结果"; // 重置标题
+        return; // 直接结束函数，不发请求
+    }
+
+    // ==========================================
+    // 只要有一个被选中，就会往下走，开始执行查询
+    // ==========================================
+    placeholder.style.display = 'none';
+    container.style.display = 'block';
+    container.innerHTML = '<div class="loading">正在检索题库数据...</div>';
+
+    // 【微调核心 2】：动态标题
+    // 需要判断 null，否则取消选中时会显示 "undefined" 或报错
+    const catName = selectedCat ? selectedCat.name : "全部分类";
+    const tagName = selectedTag ? selectedTag.name : "全部标签";
+    titleSpan.innerHTML = `<span style="color:var(--primary-color)">${catName}</span> × ${tagName}`;
+
+    try {
+        // 【微调核心 3】：构建 URL 参数
+        // 如果 selectedCat 是 null，我们就传字符串 'null' 给后端，后端代码已经写好了处理逻辑
+        const cId = selectedCat ? selectedCat.id : 'null';
+        const tId = selectedTag ? selectedTag.id : 'null';
+        
+        const response = await fetch(`/api/questions?category_id=${cId}&tag_id=${tId}`);
+        const result = await response.json();
+
+        if (result.status === 'success') {
+            const questions = result.data;
+            titleSpan.innerHTML += ` <span class="count-badge">共 ${questions.length} 题</span>`;
+
+            if (questions.length === 0) {
+                container.innerHTML = '<div class="empty-state">💡 该筛选组合下暂无题目。</div>';
+            } else {
+                let html = '';
+                questions.forEach(q => {
+                    const answerHtml = q.answer ? q.answer.replace(/\n/g, '<br>') : '暂无解析';
+                    html += `
+                        <div class="real-question-card">
+                            <div class="q-id">ID: ${q.id}</div>
+                            <div class="q-content">${q.content}</div>
+                            <button class="btn-show-answer" onclick="toggleAnswer(${q.id})">查看答案与解析</button>
+                            <div id="answer-${q.id}" class="q-answer-box" style="display:none; margin-top:12px; padding:12px; background:#f0fdf4; border-left:4px solid #10b981;">
+                                <b style="color:#065f46; font-size:0.85rem;">【参考答案】</b>
+                                <div style="color:#064e3b; margin-top:5px; line-height:1.6;">${answerHtml}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            }
+        }
+    } catch (error) {
+        console.error(error);
+        container.innerHTML = '<div class="empty-state">❌ 网络请求失败</div>';
+    }
+}
+
+// ==========================================
+// 2. 答案切换函数 (如果你的代码里没有就加上)
+// ==========================================
+window.toggleAnswer = function(id) {
+    const box = document.getElementById(`answer-${id}`);
+    const btn = event.target;
+    if (box.style.display === 'none' || box.style.display === '') {
+        box.style.display = 'block';
+        btn.textContent = '隐藏答案';
+    } else {
+        box.style.display = 'none';
+        btn.textContent = '查看答案与解析';
+    }
+}
+
+    // [新增] 用于切换答案显示的独立函数
+    window.toggleAnswer = function(id) {
+        const box = document.getElementById(`answer-${id}`);
+        const btn = event.target;
+        
+        if (box.style.display === 'none' || box.style.display === '') {
+            box.style.display = 'block';
+            btn.textContent = '隐藏答案';
+            btn.style.background = '#f3f4f6';
+            btn.style.color = '#666';
+        } else {
+            box.style.display = 'none';
+            btn.textContent = '查看答案与解析';
+            btn.style.background = 'white';
+            btn.style.color = 'var(--primary-color)';
+        }
+    }
+
+        // ==========================================
+        // 4. 初始化
+        // ==========================================
+        window.onload = function() {
+            // 初始化分类树
+            const catTree = buildTree(dbCategories);
+            document.getElementById('categoryRoot').innerHTML = renderCategoryTree(catTree);
+
+            // 初始化标签组
+            const tagTree = buildTree(dbTags);
+            document.getElementById('tagRoot').innerHTML = renderTagGroups(tagTree);
+        };
+    </script>
+
+    </body>
+    </html>
