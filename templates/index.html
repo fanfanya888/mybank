@@ -284,9 +284,28 @@
                 color: #374151;
             }
 
+            .q-content {
+                /* ... 原有的样式 ... */
+                line-height: 1.8; /* 稍微加大行高，防止公式重叠 */
+            }
+
+            /* 解决公式溢出的问题 */
+            .katex-display {
+                overflow-x: auto;
+                overflow-y: hidden;
+            }
+
 
 
         </style>
+
+        <!-- KaTeX 核心样式 -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+        <!-- KaTeX 核心 JS -->
+        <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+        <!-- 自动渲染扩展：用于扫描页面并转换 LaTeX -->
+        <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+
     </head>
     <body>
 
@@ -576,6 +595,20 @@ async function fetchAndRenderQuestions() {
                     `;
                 });
                 container.innerHTML = html;
+
+                // ==========================================
+                // 【新增】手动触发 KaTeX 渲染
+                // ==========================================
+                renderMathInElement(container, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},  // 块级公式，如 $$x = y^2$$
+                        {left: '$', right: '$', display: false},    // 行内公式，如 $E=mc^2$
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\]', display: true}
+                    ],
+                    throwOnError: false
+                });
+
             }
         }
     } catch (error) {
@@ -593,6 +626,15 @@ window.toggleAnswer = function(id) {
     if (box.style.display === 'none' || box.style.display === '') {
         box.style.display = 'block';
         btn.textContent = '隐藏答案';
+
+        // 【新增】展开答案时重新渲染一下该区域的数学公式
+        renderMathInElement(box, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false}
+            ],
+            throwOnError: false
+        });
     } else {
         box.style.display = 'none';
         btn.textContent = '查看答案与解析';
