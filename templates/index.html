@@ -284,10 +284,18 @@
                 /* 提高行高至 1.7 或 1.8，为数学公式中的分式、上下标留出空间 */
                 line-height: 1.7;
                 color: #1f2937; /* 深灰色，比纯黑更护眼 */
+                /* 保持 justify，但解决最后一行或短行被拉伸的问题 */
+                text-align: left; 
             }
 
             /* --- Markdown 内部元素样式微调 --- */
 
+            /* 针对 Markdown 转换出的 br 标签 */
+            .q-content br {
+                margin-bottom: 8px; /* 给选项行之间增加一点间距 */
+                content: "";
+                display: block;
+            }
             /* 段落间距：确保题目中的段落有明显的上下间隔 */
             .q-content p { 
                 margin: 0 0 12px 0; 
@@ -423,48 +431,58 @@
     </div>
 
     <script>
-        // ==========================================
-        // 【核心修改】配置 Marked 以支持 Math 语法
-        // ==========================================
-        marked.use({
-            extensions: [{
-                name: 'inlineMath',
-                level: 'inline',
-                start(src) { return src.indexOf('$'); },
-                tokenizer(src) {
-                    // 匹配 $...$ 但不匹配 $$...$$
-                    const match = src.match(/^\$((?:[^\$\n]|\\\$)+)\$/);
-                    if (match) {
-                        return {
-                            type: 'inlineMath',
-                            raw: match[0],
-                            text: match[1]
-                        };
+            // ==========================================
+            // 统一配置 Marked 渲染规则
+            // ==========================================
+            marked.use({
+                // 1. 全局配置
+                breaks: true,  // 支持单换行转 <br>
+                gfm: true,     // 启用 GitHub 风格
+                
+                // 2. 扩展配置：保护 LaTeX 不被 Markdown 破坏
+                extensions: [
+                    {
+                        name: 'inlineMath',
+                        level: 'inline',
+                        start(src) { return src.indexOf('$'); },
+                        tokenizer(src) {
+                            // 匹配 $...$
+                            const match = src.match(/^\$((?:[^\$\n]|\\\$)+)\$/);
+                            if (match) {
+                                return {
+                                    type: 'inlineMath',
+                                    raw: match[0],
+                                    text: match[1].trim()
+                                };
+                            }
+                        },
+                        renderer(token) {
+                            // 直接返回原始文本（如 $x+y$），让 KaTeX 之后去处理
+                            return token.raw; 
+                        }
+                    },
+                    {
+                        name: 'blockMath',
+                        level: 'block',
+                        start(src) { return src.indexOf('$$'); },
+                        tokenizer(src) {
+                            // 匹配 $$...$$
+                            const match = src.match(/^\$\$([\s\S]+?)\$\$/);
+                            if (match) {
+                                return {
+                                    type: 'blockMath',
+                                    raw: match[0],
+                                    text: match[1].trim()
+                                };
+                            }
+                        },
+                        renderer(token) {
+                            // 包装在 math-block 中，防止被 marked 误加 <br>
+                            return `<div class="math-block">${token.raw}</div>`;
+                        }
                     }
-                },
-                renderer(token) {
-                    return token.raw; // 原样返回，交给后面 KaTeX 处理
-                }
-            }, {
-                name: 'blockMath',
-                level: 'block',
-                start(src) { return src.indexOf('$$'); },
-                tokenizer(src) {
-                    // 匹配 $$...$$
-                    const match = src.match(/^\$\$((?:[^\$]|\\\$)+)\$\$/);
-                    if (match) {
-                        return {
-                            type: 'blockMath',
-                            raw: match[0],
-                            text: match[1]
-                        };
-                    }
-                },
-                renderer(token) {
-                    return '<div class="math-block">' + token.raw + '</div>';
-                }
-            }]
-        });
+                ]
+            });
         // 接收 Flask 传来的数据
         const dbCategories = {{ categories_json | safe }};
         const dbTags = {{ tags_json | safe }};
