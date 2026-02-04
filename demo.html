@@ -235,8 +235,78 @@
             }
 
 
+            /* 题目图片样式 */
+            .q-image-container {
+                margin: 12px 0;
+                text-align: left;
+            }
+
+            .q-img {
+                max-width: 100%;       /* 宽度自适应，不超出卡片 */
+                max-height: 300px;     /* 设置一个最大高度，防止长图占位过多 */
+                border-radius: 8px;    /* 圆角 */
+                border: 1px solid #eee;
+                cursor: zoom-in;       /* 鼠标移上去显示放大手势 */
+                transition: transform 0.2s;
+            }
+
+            .q-img:hover {
+                transform: scale(1.02); /* 悬浮微扩效果 */
+            }
+
+
+            /* 徽章样式 */
+            .q-badges { margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+            .badge-cat { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
+            .badge-tag { background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+
+            /* 图片容器 */
+            .q-image-container { margin: 12px 0; border-radius: 8px; overflow: hidden; border: 1px solid #eee; width: fit-content; max-width: 100%; }
+            .q-img { display: block; max-width: 100%; max-height: 350px; cursor: zoom-in; object-fit: contain; }
+
+            /* 右上角浮动ID */
+            .q-id-float { position: absolute; top: 10px; right: 15px; font-size: 0.7rem; color: #9ca3af; }
+
+            .q-content {
+                white-space: pre-wrap;
+                word-wrap: break-word;
+                
+                /* 1. 移除默认的首行缩进（防止有的浏览器默认带了缩进） */
+                text-indent: 0; 
+                
+                /* 2. 增加一点点内边距，让文字不贴边，看起来更舒服 */
+                padding: 5px 2px;
+                
+                /* 3. 使用两端对齐，看起来更像书本排版 */
+                text-align: justify;
+                
+                /* 4. 确保行高足够，文字不拥挤 */
+                line-height: 1.6;
+                color: #374151;
+            }
+
+            .q-content {
+                /* ... 原有的样式 ... */
+                line-height: 1.8; /* 稍微加大行高，防止公式重叠 */
+            }
+
+            /* 解决公式溢出的问题 */
+            .katex-display {
+                overflow-x: auto;
+                overflow-y: hidden;
+            }
+
+
 
         </style>
+
+        <!-- KaTeX 核心样式 -->
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+        <!-- KaTeX 核心 JS -->
+        <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+        <!-- 自动渲染扩展：用于扫描页面并转换 LaTeX -->
+        <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+
     </head>
     <body>
 
@@ -295,8 +365,8 @@
 
     <script>
         // 接收 Flask 传来的数据
-        const dbCategories = [{"id": 1001, "name": "哲学", "parent_id": 10, "level": 2, "sort_order": 1}, {"id": 2001, "name": "理论经济学", "parent_id": 20, "level": 2, "sort_order": 1}, {"id": 3001, "name": "法学", "parent_id": 30, "level": 2, "sort_order": 1}, {"id": 4001, "name": "教育学", "parent_id": 40, "level": 2, "sort_order": 1}, {"id": 5001, "name": "中国语言文学", "parent_id": 50, "level": 2, "sort_order": 1}, {"id": 6001, "name": "考古学", "parent_id": 60, "level": 2, "sort_order": 1}, {"id": 7001, "name": "数学", "parent_id": 70, "level": 2, "sort_order": 1}, {"id": 8001, "name": "力学", "parent_id": 80, "level": 2, "sort_order": 1}, {"id": 9001, "name": "作物学", "parent_id": 90, "level": 2, "sort_order": 1}, {"id": 10001, "name": "基础医学", "parent_id": 100, "level": 2, "sort_order": 1}, {"id": 11001, "name": "军事思想与军事历史", "parent_id": 110, "level": 2, "sort_order": 1}, {"id": 12001, "name": "管理科学与工程", "parent_id": 120, "level": 2, "sort_order": 1}, {"id": 13001, "name": "艺术学", "parent_id": 130, "level": 2, "sort_order": 1}, {"id": 14001, "name": "集成电路科学与工程", "parent_id": 140, "level": 2, "sort_order": 1}, {"id": 1002, "name": "应用伦理", "parent_id": 10, "level": 2, "sort_order": 2}, {"id": 2002, "name": "应用经济学", "parent_id": 20, "level": 2, "sort_order": 2}, {"id": 3002, "name": "政治学", "parent_id": 30, "level": 2, "sort_order": 2}, {"id": 4002, "name": "心理学", "parent_id": 40, "level": 2, "sort_order": 2}, {"id": 5002, "name": "外国语言文学", "parent_id": 50, "level": 2, "sort_order": 2}, {"id": 6002, "name": "中国史", "parent_id": 60, "level": 2, "sort_order": 2}, {"id": 7002, "name": "物理学", "parent_id": 70, "level": 2, "sort_order": 2}, {"id": 8002, "name": "机械工程", "parent_id": 80, "level": 2, "sort_order": 2}, {"id": 9002, "name": "园艺学", "parent_id": 90, "level": 2, "sort_order": 2}, {"id": 10002, "name": "临床医学", "parent_id": 100, "level": 2, "sort_order": 2}, {"id": 11002, "name": "战略学", "parent_id": 110, "level": 2, "sort_order": 2}, {"id": 12002, "name": "工商管理学", "parent_id": 120, "level": 2, "sort_order": 2}, {"id": 14002, "name": "国家安全学", "parent_id": 140, "level": 2, "sort_order": 2}, {"id": 3003, "name": "社会学", "parent_id": 30, "level": 2, "sort_order": 3}, {"id": 4003, "name": "体育学", "parent_id": 40, "level": 2, "sort_order": 3}, {"id": 5003, "name": "新闻传播学", "parent_id": 50, "level": 2, "sort_order": 3}, {"id": 6003, "name": "世界史", "parent_id": 60, "level": 2, "sort_order": 3}, {"id": 7003, "name": "化学", "parent_id": 70, "level": 2, "sort_order": 3}, {"id": 8003, "name": "光学工程", "parent_id": 80, "level": 2, "sort_order": 3}, {"id": 9003, "name": "农业资源与环境", "parent_id": 90, "level": 2, "sort_order": 3}, {"id": 10003, "name": "口腔医学", "parent_id": 100, "level": 2, "sort_order": 3}, {"id": 11003, "name": "联合作战学", "parent_id": 110, "level": 2, "sort_order": 3}, {"id": 12003, "name": "农林经济管理", "parent_id": 120, "level": 2, "sort_order": 3}, {"id": 14003, "name": "设计学", "parent_id": 140, "level": 2, "sort_order": 3}, {"id": 3004, "name": "民族学", "parent_id": 30, "level": 2, "sort_order": 4}, {"id": 7004, "name": "天文学", "parent_id": 70, "level": 2, "sort_order": 4}, {"id": 8004, "name": "仪器科学与技术", "parent_id": 80, "level": 2, "sort_order": 4}, {"id": 9004, "name": "植物保护", "parent_id": 90, "level": 2, "sort_order": 4}, {"id": 10004, "name": "公共卫生与预防医学", "parent_id": 100, "level": 2, "sort_order": 4}, {"id": 11004, "name": "军兵种作战学", "parent_id": 110, "level": 2, "sort_order": 4}, {"id": 12004, "name": "公共管理学", "parent_id": 120, "level": 2, "sort_order": 4}, {"id": 14004, "name": "遥感科学与技术", "parent_id": 140, "level": 2, "sort_order": 4}, {"id": 3005, "name": "马克思主义理论", "parent_id": 30, "level": 2, "sort_order": 5}, {"id": 7005, "name": "地理学", "parent_id": 70, "level": 2, "sort_order": 5}, {"id": 8005, "name": "材料科学与工程", "parent_id": 80, "level": 2, "sort_order": 5}, {"id": 10005, "name": "中医学", "parent_id": 100, "level": 2, "sort_order": 5}, {"id": 11005, "name": "军队指挥学", "parent_id": 110, "level": 2, "sort_order": 5}, {"id": 12005, "name": "信息资源管理", "parent_id": 120, "level": 2, "sort_order": 5}, {"id": 14005, "name": "智能科学与技术", "parent_id": 140, "level": 2, "sort_order": 5}, {"id": 3006, "name": "公安学", "parent_id": 30, "level": 2, "sort_order": 6}, {"id": 7006, "name": "大气科学", "parent_id": 70, "level": 2, "sort_order": 6}, {"id": 8006, "name": "冶金工程", "parent_id": 80, "level": 2, "sort_order": 6}, {"id": 9006, "name": "兽医学", "parent_id": 90, "level": 2, "sort_order": 6}, {"id": 10006, "name": "中西医结合", "parent_id": 100, "level": 2, "sort_order": 6}, {"id": 11006, "name": "军队政治工作学", "parent_id": 110, "level": 2, "sort_order": 6}, {"id": 14006, "name": "纳米科学与工程", "parent_id": 140, "level": 2, "sort_order": 6}, {"id": 3007, "name": "中共党史党建学", "parent_id": 30, "level": 2, "sort_order": 7}, {"id": 7007, "name": "海洋科学", "parent_id": 70, "level": 2, "sort_order": 7}, {"id": 8007, "name": "动力工程及工程热物理", "parent_id": 80, "level": 2, "sort_order": 7}, {"id": 9007, "name": "林学", "parent_id": 90, "level": 2, "sort_order": 7}, {"id": 10007, "name": "药学", "parent_id": 100, "level": 2, "sort_order": 7}, {"id": 11007, "name": "军事后勤学", "parent_id": 110, "level": 2, "sort_order": 7}, {"id": 14007, "name": "区域国别学", "parent_id": 140, "level": 2, "sort_order": 7}, {"id": 3008, "name": "纪检监察学", "parent_id": 30, "level": 2, "sort_order": 8}, {"id": 7008, "name": "地球物理学", "parent_id": 70, "level": 2, "sort_order": 8}, {"id": 8008, "name": "电气工程", "parent_id": 80, "level": 2, "sort_order": 8}, {"id": 9008, "name": "水产", "parent_id": 90, "level": 2, "sort_order": 8}, {"id": 10008, "name": "中药学", "parent_id": 100, "level": 2, "sort_order": 8}, {"id": 11008, "name": "军事装备学", "parent_id": 110, "level": 2, "sort_order": 8}, {"id": 7009, "name": "地质学", "parent_id": 70, "level": 2, "sort_order": 9}, {"id": 8009, "name": "电子科学与技术", "parent_id": 80, "level": 2, "sort_order": 9}, {"id": 9009, "name": "草学", "parent_id": 90, "level": 2, "sort_order": 9}, {"id": 10009, "name": "特种医学", "parent_id": 100, "level": 2, "sort_order": 9}, {"id": 11009, "name": "军事管理学", "parent_id": 110, "level": 2, "sort_order": 9}, {"id": 10, "name": "哲学", "parent_id": 0, "level": 1, "sort_order": 10}, {"id": 2003, "name": "金融", "parent_id": 20, "level": 2, "sort_order": 10}, {"id": 5004, "name": "翻译", "parent_id": 50, "level": 2, "sort_order": 10}, {"id": 6004, "name": "博物馆", "parent_id": 60, "level": 2, "sort_order": 10}, {"id": 7010, "name": "生物学与生态学", "parent_id": 70, "level": 2, "sort_order": 10}, {"id": 8010, "name": "信息与通信工程", "parent_id": 80, "level": 2, "sort_order": 10}, {"id": 10010, "name": "医学技术", "parent_id": 100, "level": 2, "sort_order": 10}, {"id": 11010, "name": "军事训练学", "parent_id": 110, "level": 2, "sort_order": 10}, {"id": 13002, "name": "音乐", "parent_id": 130, "level": 2, "sort_order": 10}, {"id": 14008, "name": "密码", "parent_id": 140, "level": 2, "sort_order": 10}, {"id": 2004, "name": "应用统计", "parent_id": 20, "level": 2, "sort_order": 11}, {"id": 3010, "name": "社会工作", "parent_id": 30, "level": 2, "sort_order": 11}, {"id": 5005, "name": "新闻与传播", "parent_id": 50, "level": 2, "sort_order": 11}, {"id": 6005, "name": "文物", "parent_id": 60, "level": 2, "sort_order": 11}, {"id": 7011, "name": "系统科学", "parent_id": 70, "level": 2, "sort_order": 11}, {"id": 8011, "name": "控制科学与工程", "parent_id": 80, "level": 2, "sort_order": 11}, {"id": 10011, "name": "护理学", "parent_id": 100, "level": 2, "sort_order": 11}, {"id": 11011, "name": "军事智能", "parent_id": 110, "level": 2, "sort_order": 11}, {"id": 13003, "name": "舞蹈", "parent_id": 130, "level": 2, "sort_order": 11}, {"id": 2005, "name": "税务", "parent_id": 20, "level": 2, "sort_order": 12}, {"id": 3011, "name": "警务", "parent_id": 30, "level": 2, "sort_order": 12}, {"id": 4006, "name": "国际中文教育", "parent_id": 40, "level": 2, "sort_order": 12}, {"id": 5006, "name": "出版", "parent_id": 50, "level": 2, "sort_order": 12}, {"id": 7012, "name": "科学技术史", "parent_id": 70, "level": 2, "sort_order": 12}, {"id": 8012, "name": "计算机科学与技术", "parent_id": 80, "level": 2, "sort_order": 12}, {"id": 9012, "name": "农业", "parent_id": 90, "level": 2, "sort_order": 12}, {"id": 10012, "name": "法医学", "parent_id": 100, "level": 2, "sort_order": 12}, {"id": 13004, "name": "戏剧与影视", "parent_id": 130, "level": 2, "sort_order": 12}, {"id": 2006, "name": "国际商务", "parent_id": 20, "level": 2, "sort_order": 13}, {"id": 3012, "name": "知识产权", "parent_id": 30, "level": 2, "sort_order": 13}, {"id": 4007, "name": "应用心理", "parent_id": 40, "level": 2, "sort_order": 13}, {"id": 8013, "name": "建筑学与城乡规划学", "parent_id": 80, "level": 2, "sort_order": 13}, {"id": 13005, "name": "戏曲与曲艺", "parent_id": 130, "level": 2, "sort_order": 13}, {"id": 2007, "name": "保险", "parent_id": 20, "level": 2, "sort_order": 14}, {"id": 3013, "name": "国际事务", "parent_id": 30, "level": 2, "sort_order": 14}, {"id": 7014, "name": "统计学", "parent_id": 70, "level": 2, "sort_order": 14}, {"id": 8014, "name": "土木工程", "parent_id": 80, "level": 2, "sort_order": 14}, {"id": 13006, "name": "美术与书法", "parent_id": 130, "level": 2, "sort_order": 14}, {"id": 2008, "name": "资产评估", "parent_id": 20, "level": 2, "sort_order": 15}, {"id": 8015, "name": "水利工程", "parent_id": 80, "level": 2, "sort_order": 15}, {"id": 9015, "name": "食品与营养", "parent_id": 90, "level": 2, "sort_order": 15}, {"id": 13007, "name": "设计", "parent_id": 130, "level": 2, "sort_order": 15}, {"id": 2009, "name": "数字经济", "parent_id": 20, "level": 2, "sort_order": 16}, {"id": 8016, "name": "测绘科学与技术", "parent_id": 80, "level": 2, "sort_order": 16}, {"id": 8017, "name": "化学工程与技术", "parent_id": 80, "level": 2, "sort_order": 17}, {"id": 8018, "name": "地质资源与地质工程", "parent_id": 80, "level": 2, "sort_order": 18}, {"id": 8019, "name": "矿业工程", "parent_id": 80, "level": 2, "sort_order": 19}, {"id": 20, "name": "经济学", "parent_id": 0, "level": 1, "sort_order": 20}, {"id": 8020, "name": "石油与天然气工程", "parent_id": 80, "level": 2, "sort_order": 20}, {"id": 8021, "name": "纺织科学与工程", "parent_id": 80, "level": 2, "sort_order": 21}, {"id": 8022, "name": "轻工技术与工程", "parent_id": 80, "level": 2, "sort_order": 22}, {"id": 11014, "name": "作战指挥保障", "parent_id": 110, "level": 2, "sort_order": 22}, {"id": 8023, "name": "交通运输工程", "parent_id": 80, "level": 2, "sort_order": 23}, {"id": 11015, "name": "战时政治工作", "parent_id": 110, "level": 2, "sort_order": 23}, {"id": 8024, "name": "船舶与海洋工程", "parent_id": 80, "level": 2, "sort_order": 24}, {"id": 8025, "name": "航空宇航科学与技术", "parent_id": 80, "level": 2, "sort_order": 25}, {"id": 8026, "name": "兵器科学与技术", "parent_id": 80, "level": 2, "sort_order": 26}, {"id": 8027, "name": "核科学与技术", "parent_id": 80, "level": 2, "sort_order": 27}, {"id": 8028, "name": "农业工程", "parent_id": 80, "level": 2, "sort_order": 28}, {"id": 8029, "name": "林业工程", "parent_id": 80, "level": 2, "sort_order": 29}, {"id": 30, "name": "法学", "parent_id": 0, "level": 1, "sort_order": 30}, {"id": 8030, "name": "环境科学与工程", "parent_id": 80, "level": 2, "sort_order": 30}, {"id": 8032, "name": "食品科学与工程", "parent_id": 80, "level": 2, "sort_order": 32}, {"id": 8034, "name": "软件工程", "parent_id": 80, "level": 2, "sort_order": 34}, {"id": 8035, "name": "生物工程", "parent_id": 80, "level": 2, "sort_order": 35}, {"id": 8036, "name": "安全科学与工程", "parent_id": 80, "level": 2, "sort_order": 36}, {"id": 8037, "name": "公安技术", "parent_id": 80, "level": 2, "sort_order": 37}, {"id": 8038, "name": "网络空间安全", "parent_id": 80, "level": 2, "sort_order": 38}, {"id": 40, "name": "教育学", "parent_id": 0, "level": 1, "sort_order": 40}, {"id": 8041, "name": "电子信息", "parent_id": 80, "level": 2, "sort_order": 42}, {"id": 8043, "name": "材料与化工", "parent_id": 80, "level": 2, "sort_order": 44}, {"id": 8044, "name": "资源与环境", "parent_id": 80, "level": 2, "sort_order": 45}, {"id": 8045, "name": "能源动力", "parent_id": 80, "level": 2, "sort_order": 46}, {"id": 8046, "name": "土木水利", "parent_id": 80, "level": 2, "sort_order": 47}, {"id": 8047, "name": "生物与医药", "parent_id": 80, "level": 2, "sort_order": 48}, {"id": 50, "name": "文学", "parent_id": 0, "level": 1, "sort_order": 50}, {"id": 60, "name": "历史学", "parent_id": 0, "level": 1, "sort_order": 60}, {"id": 70, "name": "理学", "parent_id": 0, "level": 1, "sort_order": 70}, {"id": 80, "name": "工学", "parent_id": 0, "level": 1, "sort_order": 80}, {"id": 90, "name": "农学", "parent_id": 0, "level": 1, "sort_order": 90}, {"id": 100, "name": "医学", "parent_id": 0, "level": 1, "sort_order": 100}, {"id": 110, "name": "军事学", "parent_id": 0, "level": 1, "sort_order": 110}, {"id": 120, "name": "管理学", "parent_id": 0, "level": 1, "sort_order": 120}, {"id": 130, "name": "艺术学", "parent_id": 0, "level": 1, "sort_order": 130}, {"id": 140, "name": "交叉学科", "parent_id": 0, "level": 1, "sort_order": 140}];
-        const dbTags = [{"id": 1, "name": "国家战略与未来产业 (十五五)", "parent_id": 0, "level": 1, "sort_order": 1}, {"id": 2, "name": "能力/知识点维度 (Skills/Topics)", "parent_id": 0, "level": 1, "sort_order": 10}, {"id": 101, "name": "新能源产业", "parent_id": 1, "level": 2, "sort_order": 10}, {"id": 301, "name": "入门", "parent_id": 3, "level": 2, "sort_order": 10}, {"id": 401, "name": "选择题", "parent_id": 4, "level": 2, "sort_order": 10}, {"id": 501, "name": "逻辑推理", "parent_id": 5, "level": 2, "sort_order": 10}, {"id": 3, "name": "难度维度 (Difficulty)", "parent_id": 0, "level": 1, "sort_order": 20}, {"id": 102, "name": "新材料", "parent_id": 1, "level": 2, "sort_order": 20}, {"id": 302, "name": "中等", "parent_id": 3, "level": 2, "sort_order": 20}, {"id": 402, "name": "代码填空", "parent_id": 4, "level": 2, "sort_order": 20}, {"id": 502, "name": "代码规范", "parent_id": 5, "level": 2, "sort_order": 20}, {"id": 4, "name": "考察形式 (Question Type)", "parent_id": 0, "level": 1, "sort_order": 30}, {"id": 103, "name": "低空经济", "parent_id": 1, "level": 2, "sort_order": 30}, {"id": 303, "name": "困难", "parent_id": 3, "level": 2, "sort_order": 30}, {"id": 403, "name": "简答", "parent_id": 4, "level": 2, "sort_order": 30}, {"id": 503, "name": "系统设计能力", "parent_id": 5, "level": 2, "sort_order": 30}, {"id": 5, "name": "核心素养 (Competency)", "parent_id": 0, "level": 1, "sort_order": 40}, {"id": 104, "name": "航空航天", "parent_id": 1, "level": 2, "sort_order": 40}, {"id": 304, "name": "竞赛级", "parent_id": 3, "level": 2, "sort_order": 40}, {"id": 404, "name": "面试题", "parent_id": 4, "level": 2, "sort_order": 40}, {"id": 6, "name": "通用标签 (General)", "parent_id": 0, "level": 1, "sort_order": 50}, {"id": 105, "name": "量子科技", "parent_id": 1, "level": 2, "sort_order": 50}, {"id": 405, "name": "实战项目", "parent_id": 4, "level": 2, "sort_order": 50}, {"id": 106, "name": "生物制造", "parent_id": 1, "level": 2, "sort_order": 60}, {"id": 107, "name": "氢能与核聚变", "parent_id": 1, "level": 2, "sort_order": 70}, {"id": 108, "name": "脑机接口", "parent_id": 1, "level": 2, "sort_order": 80}, {"id": 109, "name": "具身智能", "parent_id": 1, "level": 2, "sort_order": 90}, {"id": 110, "name": "6G通信", "parent_id": 1, "level": 2, "sort_order": 100}];
+        const dbCategories = [{"id": 1001, "name": "哲学", "parent_id": 10, "level": 2, "sort_order": 1}, {"id": 2001, "name": "理论经济学", "parent_id": 20, "level": 2, "sort_order": 1}, {"id": 3001, "name": "法学", "parent_id": 30, "level": 2, "sort_order": 1}, {"id": 4001, "name": "教育学", "parent_id": 40, "level": 2, "sort_order": 1}, {"id": 5001, "name": "中国语言文学", "parent_id": 50, "level": 2, "sort_order": 1}, {"id": 6001, "name": "考古学", "parent_id": 60, "level": 2, "sort_order": 1}, {"id": 7001, "name": "数学", "parent_id": 70, "level": 2, "sort_order": 1}, {"id": 8001, "name": "力学", "parent_id": 80, "level": 2, "sort_order": 1}, {"id": 9001, "name": "作物学", "parent_id": 90, "level": 2, "sort_order": 1}, {"id": 10001, "name": "基础医学", "parent_id": 100, "level": 2, "sort_order": 1}, {"id": 11001, "name": "军事思想与军事历史", "parent_id": 110, "level": 2, "sort_order": 1}, {"id": 12001, "name": "管理科学与工程", "parent_id": 120, "level": 2, "sort_order": 1}, {"id": 13001, "name": "艺术学", "parent_id": 130, "level": 2, "sort_order": 1}, {"id": 14001, "name": "集成电路科学与工程", "parent_id": 140, "level": 2, "sort_order": 1}, {"id": 1002, "name": "应用伦理", "parent_id": 10, "level": 2, "sort_order": 2}, {"id": 2002, "name": "应用经济学", "parent_id": 20, "level": 2, "sort_order": 2}, {"id": 3002, "name": "政治学", "parent_id": 30, "level": 2, "sort_order": 2}, {"id": 4002, "name": "心理学", "parent_id": 40, "level": 2, "sort_order": 2}, {"id": 5002, "name": "外国语言文学", "parent_id": 50, "level": 2, "sort_order": 2}, {"id": 6002, "name": "中国史", "parent_id": 60, "level": 2, "sort_order": 2}, {"id": 7002, "name": "物理学", "parent_id": 70, "level": 2, "sort_order": 2}, {"id": 8002, "name": "机械工程", "parent_id": 80, "level": 2, "sort_order": 2}, {"id": 9002, "name": "园艺学", "parent_id": 90, "level": 2, "sort_order": 2}, {"id": 10002, "name": "临床医学", "parent_id": 100, "level": 2, "sort_order": 2}, {"id": 11002, "name": "战略学", "parent_id": 110, "level": 2, "sort_order": 2}, {"id": 12002, "name": "工商管理学", "parent_id": 120, "level": 2, "sort_order": 2}, {"id": 14002, "name": "国家安全学", "parent_id": 140, "level": 2, "sort_order": 2}, {"id": 3003, "name": "社会学", "parent_id": 30, "level": 2, "sort_order": 3}, {"id": 4003, "name": "体育学", "parent_id": 40, "level": 2, "sort_order": 3}, {"id": 5003, "name": "新闻传播学", "parent_id": 50, "level": 2, "sort_order": 3}, {"id": 6003, "name": "世界史", "parent_id": 60, "level": 2, "sort_order": 3}, {"id": 7003, "name": "化学", "parent_id": 70, "level": 2, "sort_order": 3}, {"id": 8003, "name": "光学工程", "parent_id": 80, "level": 2, "sort_order": 3}, {"id": 9003, "name": "农业资源与环境", "parent_id": 90, "level": 2, "sort_order": 3}, {"id": 10003, "name": "口腔医学", "parent_id": 100, "level": 2, "sort_order": 3}, {"id": 11003, "name": "联合作战学", "parent_id": 110, "level": 2, "sort_order": 3}, {"id": 12003, "name": "农林经济管理", "parent_id": 120, "level": 2, "sort_order": 3}, {"id": 14003, "name": "设计学", "parent_id": 140, "level": 2, "sort_order": 3}, {"id": 3004, "name": "民族学", "parent_id": 30, "level": 2, "sort_order": 4}, {"id": 4004, "name": "少儿教育学", "parent_id": 40, "level": 2, "sort_order": 4}, {"id": 5007, "name": "少儿文学", "parent_id": 50, "level": 2, "sort_order": 4}, {"id": 7004, "name": "天文学", "parent_id": 70, "level": 2, "sort_order": 4}, {"id": 8004, "name": "仪器科学与技术", "parent_id": 80, "level": 2, "sort_order": 4}, {"id": 9004, "name": "植物保护", "parent_id": 90, "level": 2, "sort_order": 4}, {"id": 10004, "name": "公共卫生与预防医学", "parent_id": 100, "level": 2, "sort_order": 4}, {"id": 11004, "name": "军兵种作战学", "parent_id": 110, "level": 2, "sort_order": 4}, {"id": 12004, "name": "公共管理学", "parent_id": 120, "level": 2, "sort_order": 4}, {"id": 14004, "name": "遥感科学与技术", "parent_id": 140, "level": 2, "sort_order": 4}, {"id": 3005, "name": "马克思主义理论", "parent_id": 30, "level": 2, "sort_order": 5}, {"id": 7005, "name": "地理学", "parent_id": 70, "level": 2, "sort_order": 5}, {"id": 8005, "name": "材料科学与工程", "parent_id": 80, "level": 2, "sort_order": 5}, {"id": 10005, "name": "中医学", "parent_id": 100, "level": 2, "sort_order": 5}, {"id": 11005, "name": "军队指挥学", "parent_id": 110, "level": 2, "sort_order": 5}, {"id": 12005, "name": "信息资源管理", "parent_id": 120, "level": 2, "sort_order": 5}, {"id": 14005, "name": "智能科学与技术", "parent_id": 140, "level": 2, "sort_order": 5}, {"id": 3006, "name": "公安学", "parent_id": 30, "level": 2, "sort_order": 6}, {"id": 7006, "name": "大气科学", "parent_id": 70, "level": 2, "sort_order": 6}, {"id": 8006, "name": "冶金工程", "parent_id": 80, "level": 2, "sort_order": 6}, {"id": 9006, "name": "兽医学", "parent_id": 90, "level": 2, "sort_order": 6}, {"id": 10006, "name": "中西医结合", "parent_id": 100, "level": 2, "sort_order": 6}, {"id": 11006, "name": "军队政治工作学", "parent_id": 110, "level": 2, "sort_order": 6}, {"id": 14006, "name": "纳米科学与工程", "parent_id": 140, "level": 2, "sort_order": 6}, {"id": 3007, "name": "中共党史党建学", "parent_id": 30, "level": 2, "sort_order": 7}, {"id": 7007, "name": "海洋科学", "parent_id": 70, "level": 2, "sort_order": 7}, {"id": 8007, "name": "动力工程及工程热物理", "parent_id": 80, "level": 2, "sort_order": 7}, {"id": 9007, "name": "林学", "parent_id": 90, "level": 2, "sort_order": 7}, {"id": 10007, "name": "药学", "parent_id": 100, "level": 2, "sort_order": 7}, {"id": 11007, "name": "军事后勤学", "parent_id": 110, "level": 2, "sort_order": 7}, {"id": 14007, "name": "区域国别学", "parent_id": 140, "level": 2, "sort_order": 7}, {"id": 3008, "name": "纪检监察学", "parent_id": 30, "level": 2, "sort_order": 8}, {"id": 7008, "name": "地球物理学", "parent_id": 70, "level": 2, "sort_order": 8}, {"id": 8008, "name": "电气工程", "parent_id": 80, "level": 2, "sort_order": 8}, {"id": 9008, "name": "水产", "parent_id": 90, "level": 2, "sort_order": 8}, {"id": 10008, "name": "中药学", "parent_id": 100, "level": 2, "sort_order": 8}, {"id": 11008, "name": "军事装备学", "parent_id": 110, "level": 2, "sort_order": 8}, {"id": 7009, "name": "地质学", "parent_id": 70, "level": 2, "sort_order": 9}, {"id": 8009, "name": "电子科学与技术", "parent_id": 80, "level": 2, "sort_order": 9}, {"id": 9009, "name": "草学", "parent_id": 90, "level": 2, "sort_order": 9}, {"id": 10009, "name": "特种医学", "parent_id": 100, "level": 2, "sort_order": 9}, {"id": 11009, "name": "军事管理学", "parent_id": 110, "level": 2, "sort_order": 9}, {"id": 10, "name": "哲学", "parent_id": 0, "level": 1, "sort_order": 10}, {"id": 2003, "name": "金融", "parent_id": 20, "level": 2, "sort_order": 10}, {"id": 5004, "name": "翻译", "parent_id": 50, "level": 2, "sort_order": 10}, {"id": 6004, "name": "博物馆", "parent_id": 60, "level": 2, "sort_order": 10}, {"id": 7010, "name": "生物学与生态学", "parent_id": 70, "level": 2, "sort_order": 10}, {"id": 8010, "name": "信息与通信工程", "parent_id": 80, "level": 2, "sort_order": 10}, {"id": 10010, "name": "医学技术", "parent_id": 100, "level": 2, "sort_order": 10}, {"id": 11010, "name": "军事训练学", "parent_id": 110, "level": 2, "sort_order": 10}, {"id": 13002, "name": "音乐", "parent_id": 130, "level": 2, "sort_order": 10}, {"id": 14008, "name": "密码", "parent_id": 140, "level": 2, "sort_order": 10}, {"id": 2004, "name": "应用统计", "parent_id": 20, "level": 2, "sort_order": 11}, {"id": 3010, "name": "社会工作", "parent_id": 30, "level": 2, "sort_order": 11}, {"id": 5005, "name": "新闻与传播", "parent_id": 50, "level": 2, "sort_order": 11}, {"id": 6005, "name": "文物", "parent_id": 60, "level": 2, "sort_order": 11}, {"id": 7011, "name": "系统科学", "parent_id": 70, "level": 2, "sort_order": 11}, {"id": 8011, "name": "控制科学与工程", "parent_id": 80, "level": 2, "sort_order": 11}, {"id": 10011, "name": "护理学", "parent_id": 100, "level": 2, "sort_order": 11}, {"id": 11011, "name": "军事智能", "parent_id": 110, "level": 2, "sort_order": 11}, {"id": 13003, "name": "舞蹈", "parent_id": 130, "level": 2, "sort_order": 11}, {"id": 2005, "name": "税务", "parent_id": 20, "level": 2, "sort_order": 12}, {"id": 3011, "name": "警务", "parent_id": 30, "level": 2, "sort_order": 12}, {"id": 4006, "name": "国际中文教育", "parent_id": 40, "level": 2, "sort_order": 12}, {"id": 5006, "name": "出版", "parent_id": 50, "level": 2, "sort_order": 12}, {"id": 7012, "name": "科学技术史", "parent_id": 70, "level": 2, "sort_order": 12}, {"id": 8012, "name": "计算机科学与技术", "parent_id": 80, "level": 2, "sort_order": 12}, {"id": 9012, "name": "农业", "parent_id": 90, "level": 2, "sort_order": 12}, {"id": 10012, "name": "法医学", "parent_id": 100, "level": 2, "sort_order": 12}, {"id": 13004, "name": "戏剧与影视", "parent_id": 130, "level": 2, "sort_order": 12}, {"id": 2006, "name": "国际商务", "parent_id": 20, "level": 2, "sort_order": 13}, {"id": 3012, "name": "知识产权", "parent_id": 30, "level": 2, "sort_order": 13}, {"id": 4007, "name": "应用心理", "parent_id": 40, "level": 2, "sort_order": 13}, {"id": 8013, "name": "建筑学与城乡规划学", "parent_id": 80, "level": 2, "sort_order": 13}, {"id": 13005, "name": "戏曲与曲艺", "parent_id": 130, "level": 2, "sort_order": 13}, {"id": 2007, "name": "保险", "parent_id": 20, "level": 2, "sort_order": 14}, {"id": 3013, "name": "国际事务", "parent_id": 30, "level": 2, "sort_order": 14}, {"id": 7014, "name": "统计学", "parent_id": 70, "level": 2, "sort_order": 14}, {"id": 8014, "name": "土木工程", "parent_id": 80, "level": 2, "sort_order": 14}, {"id": 13006, "name": "美术与书法", "parent_id": 130, "level": 2, "sort_order": 14}, {"id": 2008, "name": "资产评估", "parent_id": 20, "level": 2, "sort_order": 15}, {"id": 8015, "name": "水利工程", "parent_id": 80, "level": 2, "sort_order": 15}, {"id": 9015, "name": "食品与营养", "parent_id": 90, "level": 2, "sort_order": 15}, {"id": 13007, "name": "设计", "parent_id": 130, "level": 2, "sort_order": 15}, {"id": 2009, "name": "数字经济", "parent_id": 20, "level": 2, "sort_order": 16}, {"id": 8016, "name": "测绘科学与技术", "parent_id": 80, "level": 2, "sort_order": 16}, {"id": 8017, "name": "化学工程与技术", "parent_id": 80, "level": 2, "sort_order": 17}, {"id": 8018, "name": "地质资源与地质工程", "parent_id": 80, "level": 2, "sort_order": 18}, {"id": 8019, "name": "矿业工程", "parent_id": 80, "level": 2, "sort_order": 19}, {"id": 20, "name": "经济学", "parent_id": 0, "level": 1, "sort_order": 20}, {"id": 8020, "name": "石油与天然气工程", "parent_id": 80, "level": 2, "sort_order": 20}, {"id": 8021, "name": "纺织科学与工程", "parent_id": 80, "level": 2, "sort_order": 21}, {"id": 8022, "name": "轻工技术与工程", "parent_id": 80, "level": 2, "sort_order": 22}, {"id": 11014, "name": "作战指挥保障", "parent_id": 110, "level": 2, "sort_order": 22}, {"id": 8023, "name": "交通运输工程", "parent_id": 80, "level": 2, "sort_order": 23}, {"id": 11015, "name": "战时政治工作", "parent_id": 110, "level": 2, "sort_order": 23}, {"id": 8024, "name": "船舶与海洋工程", "parent_id": 80, "level": 2, "sort_order": 24}, {"id": 8025, "name": "航空宇航科学与技术", "parent_id": 80, "level": 2, "sort_order": 25}, {"id": 8026, "name": "兵器科学与技术", "parent_id": 80, "level": 2, "sort_order": 26}, {"id": 8027, "name": "核科学与技术", "parent_id": 80, "level": 2, "sort_order": 27}, {"id": 8028, "name": "农业工程", "parent_id": 80, "level": 2, "sort_order": 28}, {"id": 8029, "name": "林业工程", "parent_id": 80, "level": 2, "sort_order": 29}, {"id": 30, "name": "法学", "parent_id": 0, "level": 1, "sort_order": 30}, {"id": 8030, "name": "环境科学与工程", "parent_id": 80, "level": 2, "sort_order": 30}, {"id": 8032, "name": "食品科学与工程", "parent_id": 80, "level": 2, "sort_order": 32}, {"id": 8034, "name": "软件工程", "parent_id": 80, "level": 2, "sort_order": 34}, {"id": 8035, "name": "生物工程", "parent_id": 80, "level": 2, "sort_order": 35}, {"id": 8036, "name": "安全科学与工程", "parent_id": 80, "level": 2, "sort_order": 36}, {"id": 8037, "name": "公安技术", "parent_id": 80, "level": 2, "sort_order": 37}, {"id": 8038, "name": "网络空间安全", "parent_id": 80, "level": 2, "sort_order": 38}, {"id": 40, "name": "教育学", "parent_id": 0, "level": 1, "sort_order": 40}, {"id": 8041, "name": "电子信息", "parent_id": 80, "level": 2, "sort_order": 42}, {"id": 8043, "name": "材料与化工", "parent_id": 80, "level": 2, "sort_order": 44}, {"id": 8044, "name": "资源与环境", "parent_id": 80, "level": 2, "sort_order": 45}, {"id": 8045, "name": "能源动力", "parent_id": 80, "level": 2, "sort_order": 46}, {"id": 8046, "name": "土木水利", "parent_id": 80, "level": 2, "sort_order": 47}, {"id": 8047, "name": "生物与医药", "parent_id": 80, "level": 2, "sort_order": 48}, {"id": 50, "name": "文学", "parent_id": 0, "level": 1, "sort_order": 50}, {"id": 60, "name": "历史学", "parent_id": 0, "level": 1, "sort_order": 60}, {"id": 70, "name": "理学", "parent_id": 0, "level": 1, "sort_order": 70}, {"id": 80, "name": "工学", "parent_id": 0, "level": 1, "sort_order": 80}, {"id": 90, "name": "农学", "parent_id": 0, "level": 1, "sort_order": 90}, {"id": 100, "name": "医学", "parent_id": 0, "level": 1, "sort_order": 100}, {"id": 110, "name": "军事学", "parent_id": 0, "level": 1, "sort_order": 110}, {"id": 120, "name": "管理学", "parent_id": 0, "level": 1, "sort_order": 120}, {"id": 130, "name": "艺术学", "parent_id": 0, "level": 1, "sort_order": 130}, {"id": 140, "name": "交叉学科", "parent_id": 0, "level": 1, "sort_order": 140}];
+        const dbTags = [{"id": 1, "name": "国家战略与未来产业 (十五五)", "parent_id": 0, "level": 1, "sort_order": 1}, {"id": 2, "name": "能力 (Skills)", "parent_id": 0, "level": 1, "sort_order": 10}, {"id": 101, "name": "新能源产业", "parent_id": 1, "level": 2, "sort_order": 10}, {"id": 201, "name": "思维链 (CoT)", "parent_id": 2, "level": 2, "sort_order": 10}, {"id": 301, "name": "零样本 (Zero-shot)", "parent_id": 3, "level": 2, "sort_order": 10}, {"id": 401, "name": "提示词编写", "parent_id": 4, "level": 2, "sort_order": 10}, {"id": 501, "name": "价值对齐 (Alignment)", "parent_id": 5, "level": 2, "sort_order": 10}, {"id": 3, "name": "难度维度 (Difficulty)", "parent_id": 0, "level": 1, "sort_order": 20}, {"id": 102, "name": "新材料", "parent_id": 1, "level": 2, "sort_order": 20}, {"id": 202, "name": "评价准则 (Rubrics)", "parent_id": 2, "level": 2, "sort_order": 20}, {"id": 302, "name": "少样本 (Few-shot)", "parent_id": 3, "level": 2, "sort_order": 20}, {"id": 402, "name": "偏好排序 (RLHF)", "parent_id": 4, "level": 2, "sort_order": 20}, {"id": 502, "name": "鲁棒性 (Robustness)", "parent_id": 5, "level": 2, "sort_order": 20}, {"id": 4, "name": "考察形式 (Question Type)", "parent_id": 0, "level": 1, "sort_order": 30}, {"id": 103, "name": "低空经济", "parent_id": 1, "level": 2, "sort_order": 30}, {"id": 203, "name": "偏好对 (Preference Pairs)", "parent_id": 2, "level": 2, "sort_order": 30}, {"id": 303, "name": "复杂多步推理", "parent_id": 3, "level": 2, "sort_order": 30}, {"id": 403, "name": "模型对战 (Side-by-side)", "parent_id": 4, "level": 2, "sort_order": 30}, {"id": 503, "name": "幻觉抑制 (Factuality)", "parent_id": 5, "level": 2, "sort_order": 30}, {"id": 5, "name": "核心素养 (Competency)", "parent_id": 0, "level": 1, "sort_order": 40}, {"id": 104, "name": "航空航天", "parent_id": 1, "level": 2, "sort_order": 40}, {"id": 204, "name": "对抗性提示 (Adversarial Prompts)", "parent_id": 2, "level": 2, "sort_order": 40}, {"id": 304, "name": "专家级垂直领域", "parent_id": 3, "level": 2, "sort_order": 40}, {"id": 404, "name": "红队测试/攻防", "parent_id": 4, "level": 2, "sort_order": 40}, {"id": 504, "name": "合规与隐私安全", "parent_id": 5, "level": 2, "sort_order": 40}, {"id": 6, "name": "通用标签 (General)", "parent_id": 0, "level": 1, "sort_order": 50}, {"id": 105, "name": "量子科技", "parent_id": 1, "level": 2, "sort_order": 50}, {"id": 205, "name": "情感智能 (Emotional Intelligence)", "parent_id": 2, "level": 2, "sort_order": 50}, {"id": 405, "name": "自动化评测", "parent_id": 4, "level": 2, "sort_order": 50}, {"id": 106, "name": "生物制造", "parent_id": 1, "level": 2, "sort_order": 60}, {"id": 206, "name": "指令遵循 (Instruction Following)", "parent_id": 2, "level": 2, "sort_order": 60}, {"id": 107, "name": "氢能与核聚变", "parent_id": 1, "level": 2, "sort_order": 70}, {"id": 207, "name": "上下文学习 (In-context Learning)", "parent_id": 2, "level": 2, "sort_order": 70}, {"id": 108, "name": "脑机接口", "parent_id": 1, "level": 2, "sort_order": 80}, {"id": 109, "name": "具身智能", "parent_id": 1, "level": 2, "sort_order": 90}, {"id": 110, "name": "6G通信", "parent_id": 1, "level": 2, "sort_order": 100}];
 
         // 状态
         let selectedCat = null;
@@ -441,33 +511,22 @@ async function fetchAndRenderQuestions() {
     const container = document.getElementById('questionsContainer');
     const titleSpan = document.getElementById('resultTitle');
 
-    // ==========================================
-    // 【微调核心 1】：处理“全不选”的状态
-    // 如果你把学科和标签都取消选中了，我们要回到初始状态
-    // ==========================================
     if (selectedCat === null && selectedTag === null) {
-        placeholder.style.display = 'block'; // 显示那个带虚线的初始提示
-        container.style.display = 'none';   // 隐藏题目列表
-        titleSpan.textContent = "题目查询结果"; // 重置标题
-        return; // 直接结束函数，不发请求
+        placeholder.style.display = 'block';
+        container.style.display = 'none';
+        titleSpan.textContent = "题目查询结果";
+        return;
     }
 
-    // ==========================================
-    // 只要有一个被选中，就会往下走，开始执行查询
-    // ==========================================
     placeholder.style.display = 'none';
     container.style.display = 'block';
     container.innerHTML = '<div class="loading">正在检索题库数据...</div>';
 
-    // 【微调核心 2】：动态标题
-    // 需要判断 null，否则取消选中时会显示 "undefined" 或报错
     const catName = selectedCat ? selectedCat.name : "全部分类";
     const tagName = selectedTag ? selectedTag.name : "全部标签";
     titleSpan.innerHTML = `<span style="color:var(--primary-color)">${catName}</span> × ${tagName}`;
 
     try {
-        // 【微调核心 3】：构建 URL 参数
-        // 如果 selectedCat 是 null，我们就传字符串 'null' 给后端，后端代码已经写好了处理逻辑
         const cId = selectedCat ? selectedCat.id : 'null';
         const tId = selectedTag ? selectedTag.id : 'null';
         
@@ -483,20 +542,74 @@ async function fetchAndRenderQuestions() {
             } else {
                 let html = '';
                 questions.forEach(q => {
+                    // 1. 处理解析文本
                     const answerHtml = q.answer ? q.answer.replace(/\n/g, '<br>') : '暂无解析';
+                    
+                    // 2. 处理图片路径 (假设你把图片放到了 static/images 目录下)
+                    let imageHtml = '';
+                    if (q.images && q.images.trim() !== '') {
+                        // 如果数据库存的是 "1.jpg"，拼接成 "/static/images/1.jpg"
+                        // 如果数据库存的已经是完整路径，则直接使用
+                        const imgPath = q.images.startsWith('http') || q.images.startsWith('/') 
+                                        ? q.images 
+                                        : `/static/images/${q.images}`;
+                        
+                        imageHtml = `
+                            <div class="q-image-container">
+                                <img src="${imgPath}" class="q-img" alt="题目图片" onclick="window.open(this.src)">
+                            </div>
+                        `;
+                    }
+
+                    // 3. 处理标签徽章
+                    let tagsHtml = '';
+                    if (q.tag_names) {
+                        const uniqueTags = [...new Set(q.tag_names.split(','))];
+                        uniqueTags.forEach(t => {
+                            tagsHtml += `<span class="badge-tag"># ${t}</span>`;
+                        });
+                    }
+
+                    // 4. 组装卡片
                     html += `
-                        <div class="real-question-card">
-                            <div class="q-id">ID: ${q.id}</div>
-                            <div class="q-content">${q.content}</div>
+                        <div class="real-question-card" style="position: relative;">
+                            <!-- 【删除】 <div class="q-id-float">ID: ${q.id}</div> -->
+                            
+                            <div class="q-badges">
+                                <span class="badge-cat">${q.cat_name || '未分类'}</span>
+                                ${tagsHtml}
+                            </div>
+
+                            <!-- 关键修改点：让变量紧贴标签，并使用 .trim() 去掉数据库带出的前后多余换行 -->
+                            <div class="q-content" style="font-size: 1.05rem; line-height: 1.6; margin-bottom: 10px;">${q.content.trim()}</div>
+
+                            ${imageHtml}
+
                             <button class="btn-show-answer" onclick="toggleAnswer(${q.id})">查看答案与解析</button>
+                            
+                            <!-- 同样建议：解析内容也紧贴标签，防止解析也出现缩进问题 -->
                             <div id="answer-${q.id}" class="q-answer-box" style="display:none; margin-top:12px; padding:12px; background:#f0fdf4; border-left:4px solid #10b981;">
                                 <b style="color:#065f46; font-size:0.85rem;">【参考答案】</b>
-                                <div style="color:#064e3b; margin-top:5px; line-height:1.6;">${answerHtml}</div>
+                                <div class="answer-text" style="color:#064e3b; margin-top:5px; line-height:1.6; white-space: pre-wrap;">${answerHtml.trim()}</div>
                             </div>
                         </div>
                     `;
                 });
                 container.innerHTML = html;
+
+                // ==========================================
+                // 【新增】手动触发 KaTeX 渲染
+                // ==========================================
+                renderMathInElement(container, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},  // 块级公式，如 $$x = y^2$$
+                        {left: '$', right: '$', display: false},    // 行内公式，如 $E=mc^2$
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\]', display: true}
+                    ],
+                    throwOnError: false
+                });
+
             }
         }
     } catch (error) {
@@ -514,6 +627,15 @@ window.toggleAnswer = function(id) {
     if (box.style.display === 'none' || box.style.display === '') {
         box.style.display = 'block';
         btn.textContent = '隐藏答案';
+
+        // 【新增】展开答案时重新渲染一下该区域的数学公式
+        renderMathInElement(box, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false}
+            ],
+            throwOnError: false
+        });
     } else {
         box.style.display = 'none';
         btn.textContent = '查看答案与解析';

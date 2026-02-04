@@ -266,35 +266,94 @@
             /* 右上角浮动ID */
             .q-id-float { position: absolute; top: 10px; right: 15px; font-size: 0.7rem; color: #9ca3af; }
 
+            /* ==========================================
+            题目内容区域 (Markdown + LaTeX 优化版)
+            ========================================== */
             .q-content {
-                white-space: pre-wrap;
+                /* 核心：Markdown 转换后会生成 <p><ul> 等标签，必须用 normal */
+                white-space: normal; 
                 word-wrap: break-word;
                 
-                /* 1. 移除默认的首行缩进（防止有的浏览器默认带了缩进） */
-                text-indent: 0; 
+                /* 移除任何可能的默认缩进，确保第一行顶格 */
+                text-indent: 0 !important; 
+                padding: 5px 0;
                 
-                /* 2. 增加一点点内边距，让文字不贴边，看起来更舒服 */
-                padding: 5px 2px;
-                
-                /* 3. 使用两端对齐，看起来更像书本排版 */
+                /* 文本两端对齐，看起来更像专业试卷 */
                 text-align: justify;
                 
-                /* 4. 确保行高足够，文字不拥挤 */
-                line-height: 1.6;
-                color: #374151;
+                /* 提高行高至 1.7 或 1.8，为数学公式中的分式、上下标留出空间 */
+                line-height: 1.7;
+                color: #1f2937; /* 深灰色，比纯黑更护眼 */
             }
 
-            .q-content {
-                /* ... 原有的样式 ... */
-                line-height: 1.8; /* 稍微加大行高，防止公式重叠 */
+            /* --- Markdown 内部元素样式微调 --- */
+
+            /* 段落间距：确保题目中的段落有明显的上下间隔 */
+            .q-content p { 
+                margin: 0 0 12px 0; 
+                text-indent: 0; /* 再次确保段落内也不缩进 */
             }
 
-            /* 解决公式溢出的问题 */
+            /* 列表样式：让题目的选项列表或步骤列表整齐对齐 */
+            .q-content ul, .q-content ol { 
+                padding-left: 1.5rem; 
+                margin: 10px 0; 
+            }
+
+            .q-content li {
+                margin-bottom: 5px;
+            }
+
+            /* 行内代码：如 `variable` */
+            .q-content :not(pre) > code { 
+                background: #f3f4f6; 
+                color: #ef4444; /* 代码稍微显眼一点 */
+                padding: 2px 5px; 
+                border-radius: 4px; 
+                font-family: 'Consolas', 'Monaco', monospace;
+                font-size: 0.9em;
+            }
+
+            /* 代码块：如编程题 */
+            .q-content pre { 
+                background: #1f2937; 
+                color: #f9fafb; 
+                padding: 15px; 
+                border-radius: 8px; 
+                overflow-x: auto; /* 核心：代码过长时允许横向滚动 */
+                margin: 15px 0;
+                line-height: 1.4;
+            }
+
+            /* --- KaTeX 数学公式样式补丁 --- */
+
+            /* 解决长公式溢出问题 */
             .katex-display {
                 overflow-x: auto;
                 overflow-y: hidden;
+                padding: 10px 0;
+                margin: 10px 0;
+                text-align: center; /* 块级公式居中 */
             }
 
+            /* 防止公式在缩放时文字过小 */
+            .katex {
+                font-size: 1.05em; 
+            }
+
+            /* 块级公式容器 */
+            .math-block {
+                width: 100%;
+                overflow-x: auto; /* 允许横向滚动 */
+                overflow-y: hidden;
+                padding: 10px 0;
+                margin: 10px 0;
+            }
+
+            /* 针对公式中的加粗 (\mathbf) 进行优化 */
+            .katex b, .katex .strong {
+                font-weight: bold !important;
+            }
 
 
         </style>
@@ -305,7 +364,8 @@
         <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
         <!-- 自动渲染扩展：用于扫描页面并转换 LaTeX -->
         <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
-
+        <!-- 引入 Marked.js 用于解析 Markdown -->
+        <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     </head>
     <body>
 
@@ -363,6 +423,48 @@
     </div>
 
     <script>
+        // ==========================================
+        // 【核心修改】配置 Marked 以支持 Math 语法
+        // ==========================================
+        marked.use({
+            extensions: [{
+                name: 'inlineMath',
+                level: 'inline',
+                start(src) { return src.indexOf('$'); },
+                tokenizer(src) {
+                    // 匹配 $...$ 但不匹配 $$...$$
+                    const match = src.match(/^\$((?:[^\$\n]|\\\$)+)\$/);
+                    if (match) {
+                        return {
+                            type: 'inlineMath',
+                            raw: match[0],
+                            text: match[1]
+                        };
+                    }
+                },
+                renderer(token) {
+                    return token.raw; // 原样返回，交给后面 KaTeX 处理
+                }
+            }, {
+                name: 'blockMath',
+                level: 'block',
+                start(src) { return src.indexOf('$$'); },
+                tokenizer(src) {
+                    // 匹配 $$...$$
+                    const match = src.match(/^\$\$((?:[^\$]|\\\$)+)\$\$/);
+                    if (match) {
+                        return {
+                            type: 'blockMath',
+                            raw: match[0],
+                            text: match[1]
+                        };
+                    }
+                },
+                renderer(token) {
+                    return '<div class="math-block">' + token.raw + '</div>';
+                }
+            }]
+        });
         // 接收 Flask 传来的数据
         const dbCategories = {{ categories_json | safe }};
         const dbTags = {{ tags_json | safe }};
@@ -541,14 +643,13 @@ async function fetchAndRenderQuestions() {
             } else {
                 let html = '';
                 questions.forEach(q => {
-                    // 1. 处理解析文本
-                    const answerHtml = q.answer ? q.answer.replace(/\n/g, '<br>') : '暂无解析';
+                    // --- 【核心修改 1】：使用 marked 解析 Markdown ---
+                    // 不再需要 trim() 和 replace \n，marked 会处理好一切
+                    const contentHtml = marked.parse(q.content || "");
+                    const answerHtml = marked.parse(q.answer || "暂无解析");
                     
-                    // 2. 处理图片路径 (假设你把图片放到了 static/images 目录下)
                     let imageHtml = '';
                     if (q.images && q.images.trim() !== '') {
-                        // 如果数据库存的是 "1.jpg"，拼接成 "/static/images/1.jpg"
-                        // 如果数据库存的已经是完整路径，则直接使用
                         const imgPath = q.images.startsWith('http') || q.images.startsWith('/') 
                                         ? q.images 
                                         : `/static/images/${q.images}`;
@@ -560,7 +661,6 @@ async function fetchAndRenderQuestions() {
                         `;
                     }
 
-                    // 3. 处理标签徽章
                     let tagsHtml = '';
                     if (q.tag_names) {
                         const uniqueTags = [...new Set(q.tag_names.split(','))];
@@ -569,40 +669,38 @@ async function fetchAndRenderQuestions() {
                         });
                     }
 
-                    // 4. 组装卡片
+                    // --- 【核心修改 2】：组装卡片时插入解析后的 HTML ---
                     html += `
                         <div class="real-question-card" style="position: relative;">
-                            <!-- 【删除】 <div class="q-id-float">ID: ${q.id}</div> -->
-                            
                             <div class="q-badges">
                                 <span class="badge-cat">${q.cat_name || '未分类'}</span>
                                 ${tagsHtml}
                             </div>
 
-                            <!-- 关键修改点：让变量紧贴标签，并使用 .trim() 去掉数据库带出的前后多余换行 -->
-                            <div class="q-content" style="font-size: 1.05rem; line-height: 1.6; margin-bottom: 10px;">${q.content.trim()}</div>
+                            <!-- 这里使用渲染后的 contentHtml -->
+                            <div class="q-content">${contentHtml}</div>
 
                             ${imageHtml}
 
                             <button class="btn-show-answer" onclick="toggleAnswer(${q.id})">查看答案与解析</button>
                             
-                            <!-- 同样建议：解析内容也紧贴标签，防止解析也出现缩进问题 -->
                             <div id="answer-${q.id}" class="q-answer-box" style="display:none; margin-top:12px; padding:12px; background:#f0fdf4; border-left:4px solid #10b981;">
                                 <b style="color:#065f46; font-size:0.85rem;">【参考答案】</b>
-                                <div class="answer-text" style="color:#064e3b; margin-top:5px; line-height:1.6; white-space: pre-wrap;">${answerHtml.trim()}</div>
+                                <!-- 这里使用渲染后的 answerHtml -->
+                                <div class="answer-text" style="color:#064e3b; margin-top:5px;">${answerHtml}</div>
                             </div>
                         </div>
                     `;
                 });
+                
+                // 先插入 DOM
                 container.innerHTML = html;
 
-                // ==========================================
-                // 【新增】手动触发 KaTeX 渲染
-                // ==========================================
+                // --- 【核心修改 3】：对生成的 HTML 执行 KaTeX 数学公式扫描 ---
                 renderMathInElement(container, {
                     delimiters: [
-                        {left: '$$', right: '$$', display: true},  // 块级公式，如 $$x = y^2$$
-                        {left: '$', right: '$', display: false},    // 行内公式，如 $E=mc^2$
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
                         {left: '\\(', right: '\\)', display: false},
                         {left: '\\[', right: '\\]', display: true}
                     ],
