@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm init:*)",
+      "Bash(dir:*)",
+      "Bash(python:*)",
+      "Bash(mysql:*)",
+      "Bash(curl:*)",
+      "Bash(test:*)",
+      "Bash(npm run dev)",
+      "Bash(taskkill:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(timeout:*)",
+      "Bash(ping:*)",
+      "Bash(cmd.exe /c \"taskkill /F /PID 42016 & taskkill /F /PID 45908\")",
+      "Bash(cmd.exe //c \"taskkill /F /IM python.exe\")"
+    ]
+  }
+}
